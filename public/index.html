@@ -6503,7 +6503,10 @@ q.n=MKF.lit.filter(v=>v).length;
 if(q.n>=8){MKF.on=0;MKF.wis=[]}else if(MKF.t<=0){MKF.t=150;MKF.lit=MKLAN.map(()=>0);MKF.wis=[];banner={s:'⏱ หมดเวลา… ลมพัดโคมดับหมด เริ่มจุดใหม่อีกครั้ง',t:4}}}
 else if(MKF.on){MKF.on=0;MKF.wis=[]}}
 function mktAqT(st){if(st.p6sab&&me.sty){let b=null,bd=1e9;MKCLUE.forEach((L,i)=>{if((me.sty.p6cl|0)>>i&1)return;const d=curMap===31?Math.hypot(me.x-L.x,me.y-L.y):i;if(d<bd){bd=d;b=L}});return b?{mp:31,act:'reach',x:b.x,y:b.y,lb:'ไปตามร่องรอย'}:null}
-if(st.p6fs){let b=null,bd=1e9;if(curMap===31)for(const w of MKF.wis){const d=Math.hypot(me.x-w.x,me.y-w.y-40);if(d<bd){bd=d;b={x:w.x,y:w.y+40}}}if(!b)MKLAN.forEach(([lx,ly],i)=>{if(MKF.lit[i])return;const d=curMap===31?Math.hypot(me.x-lx,me.y-ly):i;if(d<bd){bd=d;b={x:lx,y:ly+10}}});return b?{mp:31,act:'reach',x:b.x,y:b.y,lb:'ไปจุดโคม'}:null}return null}
+if(st.p6fs){let b=null,bd=1e9;
+  // Keep the next unlit lantern as the objective. Only intercept nearby wisps.
+  if(curMap===31)for(const w of MKF.wis){const d=Math.hypot(me.x-w.x,me.y-w.y-40);if(d<180&&d<bd){bd=d;b={x:w.x,y:w.y+40}}}
+  if(!b)MKLAN.forEach(([lx,ly],i)=>{if(MKF.lit[i])return;const d=curMap===31?Math.hypot(me.x-lx,me.y-ly):i;if(d<bd){bd=d;b={x:lx,y:ly+10}}});return b?{mp:31,act:'reach',x:b.x,y:b.y,lb:'ไปจุดโคม'}:null}return null}
 Object.assign(PALK,{
 mhouse(t,T){const x=t.x,y=t.y,v=t.v|0,w=[150,130,160,140,120][v],h=[78,70,86,74,66][v],rf=['#3a5a8a','#4a4a6a','#8a4a3a','#3a6a7a','#5a4a3a'][v];PALSH(x,y+4,w*.55,12,.3);
 const wg=g.createLinearGradient(x-w/2,0,x+w/2,0);wg.addColorStop(0,'#d8d0bc');wg.addColorStop(.5,'#f2ecdc');wg.addColorStop(1,'#cbc2ac');g.fillStyle=wg;g.fillRect(x-w/2,y-h,w,h);g.strokeStyle='#8a7a60';g.lineWidth=1.4;g.strokeRect(x-w/2,y-h,w,h);
@@ -7820,7 +7823,7 @@ function sfTick(dt,now,x,y,mv){if(me.down<=0){me.x=Math.max(60,Math.min(3140,me.
 {const C=MAPS[34].npc2,on=gP7cl();C.x=on?SFCAMP.x+60:-9999;C.y=on?SFCAMP.y:-9999}
 const st=stCur(),q=me.sty;if(!st||!q||q.a!==1||!st.p7sc)return;
 SFSH.forEach(([sx,sy],i)=>{if((q.p7sc|0)>>i&1||Math.hypot(x-sx,y-sy)>70)return;q.p7sc=(q.p7sc|0)|(1<<i);let n=0;for(let k=0;k<5;k++)if(q.p7sc>>k&1)n++;q.n=n;PALG.card={h:'🌠 เศษดาว '+n+'/5',t:SFLORE[i],s:now,d:9};try{sfx('coin')}catch(e){}try{burst(sx,sy-10,['#c8f0ff','#ffffff','#ffe8a0'],34,170,1,{glow:1,g:-50})}catch(e){}try{stHud();writeSave()}catch(e){}})}
-function sfAqT(st){if(!st.p7sc||!me.sty)return null;let b=null,bd=1e9;SFSH.forEach(([x,y],i)=>{if((me.sty.p7sc|0)>>i&1)return;const d=curMap===34?Math.hypot(me.x-x,me.y-y):i;if(d<bd){bd=d;b={x:x+((i*97)%2?130:-130),y:y-110}}});return b?{mp:34,act:'reach',x:b.x,y:b.y,lb:'ตามสัญญาณเข็มทิศดาว'}:null}
+function sfAqT(st){if(!st.p7sc||!me.sty)return null;let b=null,bd=1e9;SFSH.forEach(([x,y],i)=>{if((me.sty.p7sc|0)>>i&1)return;const d=curMap===34?Math.hypot(me.x-x,me.y-y):i;if(d<bd){bd=d;b={x,y}}});return b?{mp:34,act:'reach',x:b.x,y:b.y,lb:'ตามสัญญาณเข็มทิศดาว'}:null}
 function drawMonSF(t,r,T,E,Pg,Ln,eye,F,W,bob,sw,la,ra){const glow=(x,y,rr,c,a)=>{if(W||LOWQ)return;g.save();g.globalCompositeOperation='lighter';g.fillStyle='rgba('+c+','+a+')';g.beginPath();g.arc(x,y,rr,0,7);g.fill();g.restore()};
 const cry=(x,y,w,h,c1,c2)=>{Pg([x-w,y,x-w*.4,y-h*.8,x,y-h,x+w*.4,y-h*.8,x+w,y],F(c1),1);if(!W){g.fillStyle=c2;g.beginPath();g.moveTo(x-w*.4,y-h*.8);g.lineTo(x,y-h);g.lineTo(x+w*.1,y);g.lineTo(x-w*.5,y);g.closePath();g.fill()}};
 if(t===0){glow(0,-r*.4,r*1.2,'110,200,255',.12);
@@ -8007,7 +8010,7 @@ function kmTick(dt,now,x,y,mv){if(me.down<=0){me.x=Math.max(80,Math.min(3120,me.
 {const C=MAPS[35].npc2,on=gP7br();C.x=on?2000:-9999;C.y=on?1360:-9999}
 const st=stCur(),q=me.sty;if(!st||!q||q.a!==1||!st.p7rs)return;
 KMIN.forEach(([sx,sy],i)=>{if((q.p7rs|0)>>i&1||Math.hypot(x-sx,y-sy)>90)return;q.p7rs=(q.p7rs|0)|(1<<i);let n=0;for(let k=0;k<4;k++)if(q.p7rs>>k&1)n++;q.n=n;PALG.card={h:'⛏️ ช่วยคนงาน '+n+'/4',t:KMLORE[i],s:now,d:9};try{sfx('quest')}catch(e){}try{burst(sx,sy-10,['#ffd090','#ffffff','#c8a070'],30,150,1,{glow:1,g:-40})}catch(e){}try{stHud();writeSave()}catch(e){}})}
-function kmAqT(st){if(!st.p7rs||!me.sty)return null;let b=null,bd=1e9;KMIN.forEach(([x,y],i)=>{if((me.sty.p7rs|0)>>i&1)return;const d=curMap===35?Math.hypot(me.x-x,me.y-y):i;if(d<bd){bd=d;b={x:x+(x<1600?110:-110),y:y+20}}});return b?{mp:35,act:'reach',x:b.x,y:b.y,lb:'ไปช่วยคนงานที่ติดอยู่'}:null}
+function kmAqT(st){if(!st.p7rs||!me.sty)return null;let b=null,bd=1e9;KMIN.forEach(([x,y],i)=>{if((me.sty.p7rs|0)>>i&1)return;const d=curMap===35?Math.hypot(me.x-x,me.y-y):i;if(d<bd){bd=d;b={x,y}}});return b?{mp:35,act:'reach',x:b.x,y:b.y,lb:'ไปช่วยคนงานที่ติดอยู่'}:null}
 function bromD(x,y,f,t){campFolk(x,y,{c:'#6a4a2e',sh:'#3a2a1a',hair:'#8a6a4a',f,s:1.32,k:7,arm:Math.sin(t*1.6)*.2-.2},t);
 g.fillStyle='#c89030';g.beginPath();g.ellipse(x,y-40,10,4,0,Math.PI,0);g.fill();g.fillRect(x-10,y-41,20,3);g.fillStyle='#ffe0a0';g.beginPath();g.arc(x+f*4,y-44,2.4,0,7);g.fill();g.save();g.globalCompositeOperation='lighter';glowAt(x+f*4,y-44,10,'255,210,140',.6);g.restore();
 g.fillStyle='#8a6a4a';g.beginPath();g.moveTo(x-6,y-30);g.quadraticCurveTo(x,y-18,x+6,y-30);g.closePath();g.fill();
@@ -25513,7 +25516,11 @@ let near=-1;for(let i=0;i<4;i++){if((q.p9gr|0)>>i&1)continue;if(Math.hypot((x-Q9
 if(q9rGOn(near)){Q9Q.gp[near]+=dt;if(Q9Q.gp[near]>=3){q.p9gr=(q.p9gr|0)|(1<<near);let n=0;for(let k=0;k<4;k++)if(q.p9gr>>k&1)n++;q.n=n;Q9Q.gp[near]=0;PALG.card={h:Q9GLORE[near][0]+' · '+n+'/4',t:Q9GLORE[near][1],s:now,d:10};try{sfx('quest')}catch(e){}try{burst(Q9G[near].x,Q9G[near].y-56,['#ffe8a0','#ffffff','#c89a4a'],36,170,1,{glow:1,g:-30})}catch(e){}try{stHud();writeSave()}catch(e){}}}
 else{Q9Q.gh=(Q9Q.gh||0)-dt;if(Q9Q.gh<=0){Q9Q.gh=1;Q9Q.gp[near]=Math.max(0,Q9Q.gp[near]-1);if(!gmGod){const d=Math.round(me.mh*.06);me.hp=Math.max(1,me.hp-d);Q9Q.hk=(Q9Q.hk|0)+1}try{dn.push({x:me.x,y:me.y-60,v:'⚙️ เฟืองดีด!',t:1,col:'#ffc0a0'})}catch(e){}const a=Math.atan2(y-Q9G[near].y,x-Q9G[near].x);me.x+=Math.cos(a)*40;me.y+=Math.sin(a)*40}}}
 function q9rAqT(st){if(!me.sty||!st.p9gr)return null;let b=null,bd=1e9;for(let i=0;i<4;i++){if((me.sty.p9gr|0)>>i&1)continue;const d=curMap===41?Math.hypot(me.x-Q9G[i].x,me.y-Q9G[i].y):i;if(d<bd){bd=d;b=i}}if(b==null)return null;
-return{mp:41,act:'reach',x:Q9G[b].x,y:Q9G[b].y,lb:'ซ่อมเฟืองเวลา ('+((me.sty.p9gr|0).toString(2).split('1').length-1)+'/4) · ยืนในวงตอนเขียว'}}
+const gear=Q9G[b],phase=(performance.now()/1000+gear.ph)%3;
+  // Leave the repair ellipse before red. Progress accumulates across green windows.
+  const wait=curMap===41&&Math.hypot(me.x-gear.x,me.y-gear.y)<180&&phase>=1.08&&phase<2.94;
+  return{mp:41,act:'reach',x:gear.x,y:gear.y+(wait?(gear.y>Q9C.y?64:-64):0),
+   lb:wait?'รอเฟืองสีเขียว':'ซ่อมเฟืองเวลา ('+((me.sty.p9gr|0).toString(2).split('1').length-1)+'/4)',timed:true}}
 MV1D[430]=(r,T,W,bob)=>{const b=Math.sin(T*4)*r*.04,tw=Math.sin(T*2.4)*.3;
 if(!W){g.save();g.translate(-r*.5,-r*.05+b);g.rotate(-.5+tw);g.globalCompositeOperation='lighter';const gr=g.createLinearGradient(0,0,-r*1.3,0);gr.addColorStop(0,'rgba(170,220,255,.9)');gr.addColorStop(1,'rgba(120,150,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,-r*.08);g.quadraticCurveTo(-r*.7,-r*.3,-r*1.3,-r*.05);g.quadraticCurveTo(-r*.7,r*.15,0,r*.08);g.fill();
 for(let k=0;k<5;k++){const p=(T*.8+k/5)%1;wStar(W,-p*r*1.2,Math.sin(k*2)*r*.1,r*.05*(1-p*.5),r*.016,'rgba(255,255,255,'+(1-p)+')',p*3,4)}g.restore()}
@@ -30919,8 +30926,10 @@ for(const k in WMLV){const m=+k,L=WMLV[m];if(!R[m]||!FIELDM[m]||!MAPS[m]||L[0]>m
 setTimeout(()=>{
 try{const _t=aqTarget;window.aqTarget=aqTarget=function(){const r=_t.apply(this,arguments);
 try{if(!me.rb||RBQ.risk||RBQ.raw||!AQ||AQ.src!=='st'||!r||r.none||!r.mp||r.mp>=10000)return r;
-const need=rbMapLv(r.mp);
-if(need&&me.lv<need-RBQ.gap){const f=rbFit();return{mp:f,act:'hunt',lb:'เก็บเลเวลก่อน · แมพเควสมอน Lv '+need+'+ (คุณ Lv '+me.lv+')',rbLv:need}}}catch(e){}
+// Story destinations after part 5 can exceed the player level cap.
+        if(gP5end())return r;
+        const need=rbMapLv(r.mp);
+if(need&&need-RBQ.gap<=LMAX&&me.lv<need-RBQ.gap){const f=rbFit();return{mp:f,act:'hunt',lb:'เก็บเลเวลก่อน · แมพเควสมอน Lv '+need+'+ (คุณ Lv '+me.lv+')',rbLv:need}}}catch(e){}
 return r}}catch(e){console.warn('rbq aq',e)}
 try{const _wq=wmQuestMap;window.wmQuestMap=wmQuestMap=function(){RBQ.raw=1;try{return _wq.apply(this,arguments)}finally{RBQ.raw=0}}}catch(e){console.warn('rbq wq',e)}
 try{const _em=enterMap;window.enterMap=enterMap=function(id){const r=_em.apply(this,arguments);
@@ -30928,7 +30937,7 @@ try{if(me.rb&&id<10000&&!RBQ.warned[id]){const L=rbMapLv(id);if(L&&me.lv<L-RBQ.g
 return r}}catch(e){console.warn('rbq em',e)}
 },1400);
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-rbq]');if(!b)return;RBQ.risk=b.dataset.rbq==='1'?1:0;try{banner={s:RBQ.risk?'🏃 ออโต้เควสจะพาไปทำเควสเลย แม้มอนจะแรง':'🛡️ ออโต้เควสจะเก็บเลเวลก่อนถ้ามอนแรงเกิน',t:3}}catch(_){}try{rbqBtn()}catch(_){}});
-function rbqBtn(){let b=document.getElementById('rbqb');const show=!!(me.cls&&me.rb&&AQ&&run&&ov.hidden&&!SD.on&&AQ.src==='st'&&(RBQ.risk||(()=>{try{const t=aqTarget();return t&&t.rbLv}catch(e){return false}})()));
+function rbqBtn(){let b=document.getElementById('rbqb');const show=!!(me.cls&&me.rb&&AQ&&run&&ov.hidden&&!SD.on&&AQ.src==='st'&&!gP5end()&&(RBQ.risk||(()=>{try{const t=aqTarget();return t&&t.rbLv}catch(e){return false}})()));
 if(!b){if(!show)return;b=document.createElement('button');b.id='rbqb';b.style.cssText='position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:3;padding:6px 12px;font-size:12px;border-radius:14px;background:rgba(40,24,8,.88);border:1px solid #ffc860;color:#ffe9b0;white-space:nowrap';const a=$('tnb');(a&&a.parentNode||document.body).appendChild(b)}
 if(b.hidden!==!show)b.hidden=!show;if(!show)return;const tx=RBQ.risk?'🛡️ ให้เก็บเลเวลก่อน':'🏃 ไปทำเควสเลย (มอนแรง)';if(b.textContent!==tx)b.textContent=tx;b.dataset.rbq=RBQ.risk?'0':'1'}
 setInterval(()=>{try{rbqBtn()}catch(e){}},700);
@@ -33856,9 +33865,10 @@ if(q.h>=q.n){if(MAPS[curMap].npc&&MAPS[curMap].npc.x>0&&curMap<10000)return{mp:c
 if(q.t==='reach')return{mp:q.mp,act:'reach',x:q.x,y:q.y,lb:'เดินไปจุดหมาย'};if(q.t==='boss')return{mp:q.mp,act:'boss',lb:'ไปล้มบอส'};return{mp:q.mp,act:'hunt',elite:q.t==='elite',lb:q.t==='elite'?'ไปล่ามอนตัวแข็ง':'ไปล่ามอนสเตอร์'}}
 stInit();const s=me.sty,st=STY[s.s];if(!st)return{none:1,msg:'✅ เนื้อเรื่องที่มีตอนนี้จบแล้ว'};
 if(st.lv&&!lvOk(st.lv)){if(curMap===1||(typeof FIELDM!=='undefined'&&FIELDM[curMap]&&!isDg()))return{mp:curMap,act:'hunt',lb:'เก็บเลเวลให้ถึง Lv '+st.lv};return{none:1,msg:'⏸️ เควสถัดไปต้อง Lv '+st.lv+' — ล่ามอนเก็บเลเวลก่อนนะ'}}
-if(st.k&&(s.a===0||AQINST[st.g]||st.g==='talk')){const n=STNPC[st.k];return{mp:aqNpcMap(st.k),act:'talk',k:st.k,inst:!!AQINST[st.g],lb:'ไปคุยกับ NPC'}}
+if(s.a===1&&AQINST[st.g]&&s.n>=1&&gP5end())return{mp:curMap,act:'calm',lb:'ส่งเควส'};
+  if(st.k&&(s.a===0||AQINST[st.g]||st.g==='talk')){const n=STNPC[st.k];return{mp:aqNpcMap(st.k),act:'talk',k:st.k,inst:!!AQINST[st.g],lb:'ไปคุยกับ NPC'}}
 if(s.a===0&&!st.k&&st.pre&&st.pre.length)return{mp:curMap,act:'calm',lb:'รอรับเควสใหม่'};
-if(s.a===1&&st.g==='kill'&&s.n>=st.n)return{mp:curMap,act:'calm',lb:'ส่งเควส'};
+if(s.a===1&&['kill','clue','fest'].includes(st.g)&&s.n>=(st.n||1))return{mp:curMap,act:'calm',lb:'ส่งเควส'};
 if((st.g==='clue'||st.g==='fest')&&typeof mktAqT==='function'){const r=(st.p6sh||st.p6bl||st.p6gt||st.p6gr||st.p6an||st.p7sc||st.p7rs||st.p7mr||st.p7ls||st.p7tb||st.p7ss||st.p8rs||st.p8lh||st.p8sp||st.p8rp||st.p8lg||st.p9sf||st.p9gr||st.p9st||st.p9kt||st.p9ec||st.pacr||st.parr||st.pa2j||st.pa3p||st.pa4t)?arAqT(st):mktAqT(st);if(r)return r}if(st.g==='kill')return{mp:st.m,act:'hunt',lb:'ไปล่ามอนสเตอร์'};if(st.g==='boss')return{mp:st.m,act:'boss',lb:'ไปล้มบอส'};
 if(st.g==='map')return curMap===st.m?{mp:curMap,act:'calm',lb:'ถึงแล้ว'}:{mp:st.m,act:'arrive',lb:'กำลังเดินทาง'};if(st.g==='tw')return{mp:5,act:'tw',lb:'ไปหอคอยวิญญาณ'};if(st.g==='wb')return{mp:1,act:'wb',lb:'ไปลานบอสโลก'};
 return{none:1,msg:'ทำเควสนี้ต่อเองได้เลย'}}
@@ -33941,22 +33951,25 @@ if(isDg()){aqStop();return}
 try{if(tentHere()){tentExit();return}}catch(e){}
 AQ.remaining=null;AQ.t-=dt;const k=aqKey();
  if(k!==AQ.key||AQ.map!==curMap){
-  aqResetRoute();AQ.focus=null;AQ.map=curMap;AQ.idle=0;AQ.gt=0;AQ.key=k;AQ.hunt=0;AQ.nt=0;if(HB.on)aqHB(false);AQ.T=null}
+  aqResetRoute();AQ.focus=null;AQ.waitNpc=0;AQ.map=curMap;AQ.idle=0;AQ.gt=0;AQ.key=k;AQ.hunt=0;AQ.nt=0;if(HB.on)aqHB(false);AQ.T=null}
 if(AQ.t<=0||!AQ.T){
-   const prev=AQ.T;AQ.t=.5;AQ.T=aqTarget();
+   const prev=AQ.T;AQ.T=aqTarget();AQ.t=(AQ.T?.timed&&curMap===AQ.T.mp) ? .05 : .5;
    if(prev&&AQ.T&&(prev.act!==AQ.T.act||prev.mp!==AQ.T.mp||prev.k!==AQ.T.k||prev.x!==AQ.T.x||prev.y!==AQ.T.y)){
-    aqResetRoute();AQ.focus=null;AQ.hunt=0;AQ.idle=0;aqHB(false)
+    aqResetRoute();AQ.focus=null;AQ.waitNpc=0;AQ.nt=0;AQ.hunt=0;AQ.idle=0;aqHB(false)
    }
   }const T=AQ.T;if(!T)return;if(T.none){aqStop(T.msg);return}
 if(curMap!==T.mp){if(HB.on)aqHB(false);const R=aqRoute(T.mp);if(!R||!R.length){aqStop('🧭 ยังไปแผนที่ '+(MAPS[T.mp]?MAPS[T.mp].n:'')+' ไม่ได้ (เลเวลหรือเนื้อเรื่องยังไม่ถึง)');return}
 const G=R[0];AQ.msg='เดินไป'+(MAPS[G.to]?MAPS[G.to].n:'ประตู');const d=aqGo(G.x,G.y+6,dt,C);if(d<70){AQ.gt-=dt;if(AQ.gt<=0){AQ.gt=1.5;useGate(G)}}return}
-if(T.act==='talk'||T.act==='merchant'){const p=T.act==='talk'?aqNpcPos(T.k):(MAPS[curMap].npc||null);if(!p||!(p.x>0)){aqStop('🧭 หา NPC ไม่เจอ ลองเดินหาเองนะ');return}AQ.msg=T.act==='talk'?'ไปคุยกับ NPC':'ไปส่งเควส';
+if(T.act==='talk'||T.act==='merchant'){const p=T.act==='talk'?aqNpcPos(T.k):(MAPS[curMap].npc||null);if(!p||!(p.x>0)){
+    if(T.act==='talk'&&AQ.src==='st'&&gP5end()&&(AQ.waitNpc=(AQ.waitNpc||0)+dt)<2){AQ.msg='รอ NPC ปรากฏ';return}
+    aqStop('🧭 หา NPC ไม่เจอ ลองเดินหาเองนะ');return}AQ.waitNpc=0;
+  AQ.msg=T.act==='talk'?(T.lb&&T.lb!=='ไปคุยกับ NPC'?T.lb:'ไปคุยกับ'+(SPK[T.k]?.[0]?.split(' · ')[0]||' NPC')):'ไปส่งเควส';
 const d=aqGo(p.x,p.y+34,dt,C);if(!AQ)return;
   const npcDistance=Math.hypot(me.x-p.x,me.y-p.y);AQ.remaining=Math.ceil(npcDistance);
-  if(T.act==='merchant'&&d<60&&npcDistance<60){const id=AQ.id;aqStop();try{qClaim(id);ov.hidden=false;banner={s:'✅ ส่งเควสเรียบร้อย!',t:3}}catch(e){}return}if(T.act==='talk'&&d<46){AQ.nt-=dt;if(AQ.nt<=0){AQ.nt=2.5;const b=$('npcb');if(b&&b.style.display!=='none'){b.click();if(T.inst){aqStop('🧭 ถึงแล้ว! เลือกเข้าด่านได้เลย');return}}}}return}
+  if(T.act==='merchant'&&d<60&&npcDistance<60){const id=AQ.id;aqStop();try{qClaim(id);ov.hidden=false;banner={s:'✅ ส่งเควสเรียบร้อย!',t:3}}catch(e){}return}if(T.act==='talk'&&d<46){AQ.nt-=dt;if(AQ.nt<=0){AQ.nt=2.5;const b=$('npcb');if(b&&b.style.display!=='none'&&(AQ.src!=='st'||!gP5end()||stTalkKey()===T.k)){b.click();if(T.inst){aqStop('🧭 ถึงแล้ว! เลือกเข้าด่านได้เลย');return}}}}return}
 if(T.act==='rbalt'){AQ.msg='ไปแท่นบูชาจุติ';const d=aqGo(RBA.x,RBA.y+50,dt,C);if(d<36){aqStop('🌅 ถึงแท่นบูชาจุติแล้ว');RBC=0;try{rbUI()}catch(e){}}return}
 if(T.act==='rbmvp'){const bm=mvBoss();if(!bm||bm.hp<=0){AQ.T=null;AQ.hunt=0;return}if(!AQ.hunt){AQ.msg='ไปหาบอส MVP';const d=aqGo(bm.x,bm.y+120,dt,C);if(d<90){AQ.hunt=1;aqHB(true)}}else{if(!HB.on)aqHB(true);AQ.msg='กำลังสู้บอส MVP';lockId=bm.id;if(Math.hypot(bm.x-me.x,bm.y-me.y)>Math.max(700,W*.7))AQ.hunt=0}return}
-if(T.act==='reach'){AQ.msg='เดินไปจุดหมาย';aqGo(T.x,T.y,dt,C);return}
+if(T.act==='reach'){AQ.msg=T.lb||'เดินไปจุดหมาย';aqGo(T.x,T.y,dt,C);return}
 if(T.act==='arrive'){AQ.msg='ถึงแล้ว';return}
 if(T.act==='calm'){if(HB.on)aqHB(false);AQ.hunt=0;AQ.msg='หาที่ปลอดภัยรับเควสใหม่';let px,py;if(curMap===1){px=CX;py=CY+70}else{const N=MAPS[curMap].npc;if(N&&N.x>0){px=N.x;py=N.y+50}else{px=SX;py=SY+60}}
 const nm=aqNearMon();if(nm&&nm[1]<320&&Math.hypot(me.x-px,me.y-py)<60){aqHB(true);AQ.msg='เคลียร์มอนรอบตัว'}else aqGo(px,py,dt,C);try{stTick()}catch(e){}return}
