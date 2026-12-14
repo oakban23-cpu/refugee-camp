@@ -26,12 +26,30 @@ window.testSkillFx=()=>{
     }
    }
   }
+  const original=fxs,oldPF=GPV.pf,oldEq=me.eq,oldSel=gsel;
+  try{
+   CFGV.vfx=1;
+   const fx={k:'frost',x:0,y:0,r:75,s:1,t:.65,d:1,by:uid};
+   fxs=Array.from({length:80},(_,i)=>({...fx,by:i===0?uid:'remote'}));
+   window.budgetCalls=window.accentCalls=0;
+   renderFxLayer(false);renderFxLayer(true);
+   if(window.budgetCalls!==1||window.accentCalls!==1||fxLayerActive)
+    throw Error('crowd budget '+window.budgetCalls+' accents '+window.accentCalls);
+   CFGV.vfx=0;renderFxLayer(false);
+   if(window.accentCalls!==1)throw Error('disabled accents still drawn');
+   GPV.pf=Object.keys(WDRM)[0];gsel=null;me.eq={h:{u:4},a:{u:7},b:{u:10}};
+   const look=gpvLook();
+   if(!GPV.pf||look.gear.h.u!==4||look.gear.a.u!==7||look.gear.b.u!==10)
+    throw Error('wardrobe preview lost upgrade levels');
+  }finally{fxs=original;GPV.pf=oldPF;me.eq=oldEq;gsel=oldSel}
   if(P9.er)throw Error(P9.er);
   return count
  }finally{g=prev;CFGV.vfx=quality}
 };
 """
 html = (Path(__file__).resolve().parents[2]/'public/index.html').read_text()
+html = html.replace('function v33Bud(){', 'function v33Bud(){window.budgetCalls++;')
+html = html.replace('const lite=quality<1||fxs.length>25', 'window.accentCalls++;const lite=quality<1||fxs.length>25')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'))
     page = browser.new_page()
@@ -41,5 +59,5 @@ with sync_playwright() as pw:
     page.goto('http://localhost:17853/',wait_until='domcontentloaded')
     count = page.evaluate('testSkillFx()')
     assert count==240
-    print(count,'skill render checks passed')
+    print(count,'skill render checks plus crowd and wardrobe checks passed')
     browser.close()
