@@ -71,7 +71,7 @@ def exercise(p):
         walkTick(me,dx,dy);walkTick(remote,-dx,-dy);
         const look={...myLook(),u:uid};
         must(actorView({u:key},null).i===(i+4)%8,'remote');
-        villagePlayer(me.x,me.y,me.cls,'Astra',100,100,false,look.h,look.b,me.wk,1,null,1,look);
+        drawP(me.x,me.y,me.cls,'Astra',100,100,false,look.h,look.b,me.wk,1,null,1,look);
         angles.push(ANS[uid].view.i);
         must(ANS[uid].view.i===i,'player '+i);
         walkTick(me,0,0);must(actorView(look,null).i===i,'stopped');
