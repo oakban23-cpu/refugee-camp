@@ -1,6 +1,8 @@
 // เซิร์ฟเวอร์กลางของเกม: เสิร์ฟหน้าเกม + ส่งต่อข้อความ (ไม่มีลอจิกเกมในนี้)
 // รองรับผู้เล่นจำนวนมากด้วยการส่งเฉพาะข้อมูลที่อยู่ใกล้ผู้เล่นแต่ละคน ไม่ต้องติดตั้งไลบรารีเพิ่ม
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib');
+const Commander=require('./commander');
+const savingAccounts=new Set();
 const PORT=process.env.PORT||3000, MAX=Number(process.env.MAX_PLAYERS||120), MAXMSG=256*1024;
 const R_PEER=650, R_WORLD=480, R_XP=420, R_FX=520, MAXPEERS=40, BUFCAP=1<<17;
 const page=path.join(__dirname,'public','index.html');
@@ -547,6 +549,7 @@ function svRead(a){try{return JSON.parse(fs.readFileSync(svPath(a),'utf8'))}catc
 function svSum(d){let n=0,l=0;try{for(const k in d.chars){n++;l=Math.max(l,d.chars[k].lv|0)}}catch(e){}return{n,l}}
 function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Control':'no-store'};const J=(c,o)=>{res.writeHead(c,H);res.end(JSON.stringify(o))};
   const act=req.url.slice(9).split('?')[0],ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),now=Date.now();
+  if(act==='clock')return J(200,{now});
   if(act==='gcfg')return J(200,{cid:GCID});
   if(req.method!=='POST')return J(405,{err:'post'});
   let body='',big=false;req.on('data',d=>{body+=d;if(body.length>SVMAX+4096){big=true;req.destroy()}});
@@ -571,12 +574,32 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
     if(act==='load'){const sv=svRead(a);A.l=now;accDirty=true;return J(200,{ok:1,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0,g:A.g?1:0,np:A.np?1:0})}
     if(act==='save'){const d=q.data;if(!d||typeof d!=='object'||!d.chars||typeof d.chars!=='object')return J(400,{err:'data'});
       {const qs=typeof q.sid==='string'?q.sid.slice(0,40):'';if(qs){if(A.ss&&A.ss!==qs)return J(409,{err:'sess'});if(!A.ss){A.ss=qs;accDirty=true}}}
-      const lt=ACLAST.get(a)||0;if(now-lt<1500)return J(429,{err:'fast'});
+      const lt=ACLAST.get(a)||0;if(savingAccounts.has(a)||now-lt<(q.order?300:1500))return J(429,{err:'fast'});
       const sv=svRead(a),cur=sv?sv.rev|0:0;if((q.r|0)!==cur)return J(409,{err:'rev',rev:cur,data:sv?sv.data:null});ACLAST.set(a,now);if(ACLAST.size>5000)ACLAST.clear();
+      // Account rosters can only change via a validated order in the same save as its gold debit.
+      const old=sv?.data?.chars||{};
+      for(const [slot,c] of Object.entries(d.chars)){
+        if(!c||typeof c!=='object')continue;
+        const prev=old[slot];
+        if(prev?.hq&&prev.cls===c.cls)c.hq=prev.hq;
+        else delete c.hq
+      }
+      let result;
+      if(q.order){
+        const slot=q.order.slot;
+        if(typeof slot!=='string'||!/^[a-z0-9]{1,12}$/.test(slot)||!Object.hasOwn(d.chars,slot))return J(400,{err:'slot'});
+        const c=d.chars[slot];
+        if(!c||typeof c!=='object'||Array.isArray(c)||!Number.isSafeInteger(c.gold)||c.gold<0)return J(400,{err:'data'});
+        const max=A.exp?.[slot]?.g;
+        result=Commander.apply(c.hq,q.order,Number.isFinite(max)?Math.min(max,c.gold):c.gold,now);
+        if(result.err)return J(422,{err:result.err,state:Commander.clean(c.hq),now});
+        c.hq=result.state;
+        c.gold-=result.cost
+      }
       const o={rev:cur+1,at:now,data:d},js=JSON.stringify(o);if(js.length>SVMAX)return J(413,{err:'size'});
       try{accInspect(a,A,sv,d,now)}catch(e){console.error('inspect',e.message)}
       const f=svPath(a);try{if(sv&&(!fs.existsSync(f+'.bak')||now-fs.statSync(f+'.bak').mtimeMs>30*60e3))fs.copyFileSync(f,f+'.bak')}catch(e){}
-      const tmp=f+'.tmp';fs.writeFile(tmp,js,e=>{if(e)return J(500,{err:'disk'});fs.rename(tmp,f,e2=>{if(e2)return J(500,{err:'disk'});A.l=now;A.sz=js.length;const s=svSum(d);A.n=s.n;A.lv=s.l;accDirty=true;J(200,{ok:1,rev:o.rev})})});return}
+      savingAccounts.add(a);const tmp=f+'.tmp';fs.writeFile(tmp,js,e=>{if(e){savingAccounts.delete(a);return J(500,{err:'disk'})}fs.rename(tmp,f,e2=>{savingAccounts.delete(a);if(e2)return J(500,{err:'disk'});A.l=now;A.sz=js.length;const s=svSum(d);A.n=s.n;A.lv=s.l;accDirty=true;J(200,{ok:1,rev:o.rev,result,now})})});return}
     if(act==='setpin'){if(!A.np)return J(403,{err:'haspin'});if(!accPinOk(q.pin))return J(400,{err:'pin'});if(!accHashSlot())return J(429,{err:'busy',wait:2});A.s=crypto.randomBytes(12).toString('hex');A.h=accHash(q.pin,A.s);delete A.np;accDirty=true;return J(200,{ok:1})}
     if(act==='delete'){if(String(q.confirm||'').toLowerCase().trim()!==a)return J(400,{err:'confirm'});if(!gRate(ip))return J(429,{err:'busy',wait:60});
       const done=()=>{if(!ACCS[a])return J(404,{err:'gone'});J(200,accWipe(a,'เจ้าของบัญชี'))};
