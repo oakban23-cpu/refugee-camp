@@ -25,6 +25,41 @@ probe="""window.combatCheck=()=>{
    assert(g.getTransform().isIdentity&&JSON.stringify(kept)===snapshot,'mutated')
   }
  }
+ // A critical hit, healing and a combo at the same coordinates must leave the player visible.
+ const clear=(a,b)=>Math.abs(a.x-b.x)>=a.half+b.half||a.y-a.height>=b.y||b.y-b.height>=a.y;
+ for(const [w,h] of [[320,568],[390,844],[650,370],[1280,800]]){
+  W=SW0=w;H=h;me.x=w/2;me.y=h/2;LFD.length=0;
+  const msg=(v,s=0)=>({x:me.x,y:me.y-40,v,s,t:1.1,d0:1.2});
+  dn=[msg('+ยา HP'),msg('+12 ทอง'),msg('+15 XP'),msg('+18 XP')];
+  dnTidy();assert(LFD.length===3&&LFD.find(q=>q.u==='XP').sum===33,'loot aggregation');
+  const feed=lfBounds(),loot={x:feed.x-feed.w/2,y:feed.y+60,half:feed.w/2,height:72};
+  const face={x:me.x,y:me.y+10,height:72,half:30};
+  const mixed=[msg(3456,2),msg(517,1),msg('+125 HP'),msg('หลบ!'),msg('⚡ อัลติคอมโบ ×2',2),{...msg('expired'),t:0}];
+  mixed[0].c=1;
+  const original=JSON.stringify(mixed);
+  const slots=combatLabels(mixed);
+  assert(slots.length===5,'visible messages');
+  for(const [i,a] of slots.entries()){
+   assert(a.x-a.half>=4&&a.x+a.half<=W-4&&a.y-a.height>=4&&a.y<=H-4,'bounds '+w);
+   assert(clear(a,face)&&clear(a,loot)&&slots.slice(0,i).every(b=>clear(a,b)),'occupied '+w+'/'+i+' '+JSON.stringify(slots))
+  }
+  assert(original===JSON.stringify(mixed),'combat events changed');
+  lfDraw(.2);lfDraw(3);assert(LFD.length===0&&g.getTransform().isIdentity,'feed expiry')
+ }
+ W=SW0=360;H=740;me.x=185;me.y=380;
+ dn=[];
+ fvCall('สังหารหมู่ ×9!',true);
+ RXFX=[{x:me.x,y:me.y,t:.1,r:'steam',c:2}];
+ const reactions=drawRx();
+ assert(reactions.length===1&&reactions[0].v.includes('ไอน้ำระเบิด'),'element label');
+ const pair=combatLabels(dn.concat(reactions));
+ assert(pair.length===2&&clear(pair[0],pair[1]),'multikill and element overlap');
+ RXFX=[];
+ AQ={msg:'กำลังเดิน',remaining:360};
+ aqDraw(me.x,me.y);
+ const byPath=combatLabels([{x:me.x,y:me.y+38,t:1,v:554}]);
+ assert(byPath.length===1&&clear(byPath[0],aqBadge),'route distance covered');
+ AQ=null;
  LOWQ=false;LITEQ=false;CFGV.vfx=1;dn=[];
  const m={id:482,t:0,x:170,y:150,hp:1e6,mh:1e6,fx:1};
  addHit(m,1234,1,1,'frost');
