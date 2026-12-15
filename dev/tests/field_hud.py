@@ -97,7 +97,7 @@ STATES = """()=>{
  check(!AQ && draw()<Math.min(active,close),'stop auto and clear destination');
 }"""
 
-def run(url):
+def run(url, exercise=None):
     source = (ROOT / os.getenv('HUD_HTML', 'public/index.html')).read_text()
     errors = []
     with sync_playwright() as pw:
@@ -120,6 +120,11 @@ def run(url):
             Path(PREVIEW).mkdir(parents=True,exist_ok=True)
         page.add_style_tag(content='#tipc{display:none!important}')
         page.wait_for_timeout(1800)
+        if exercise:
+            exercise(page)
+            browser.close()
+            assert not errors,errors
+            return
         for compact in (True,False):
             page.evaluate('(value)=>hudcSet(value)',compact)
             for w,h in SIZES:
@@ -178,7 +183,7 @@ def run(url):
     assert not errors,errors
     print('HUD interactions, resource states and minimap OK')
 
-if __name__=='__main__':
+def local_test(exercise=None):
     with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
         sock.bind(('127.0.0.1',0))
         port=str(sock.getsockname()[1])
@@ -195,7 +200,11 @@ if __name__=='__main__':
                     time.sleep(.1)
             else:
                 raise RuntimeError('local server failed to start')
-            run(url)
+            run(url,exercise)
         finally:
             proc.terminate()
             proc.wait(timeout=5)
+
+
+if __name__=='__main__':
+    local_test()

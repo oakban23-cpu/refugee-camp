@@ -569,6 +569,89 @@ body:not(.vws) #u64b{right:16px!important;max-width:calc(100% - 220px)}
  body #app #topb #stq:not(.min){width:215px;max-width:215px!important;font-size:13px!important}
 }
 </style>
+<style id="journey-book">
+#ov .pn.journal{--honey:#ffda91;--seam:#bb99604d;--jade:#95e0cd;color:#f4ede3!important;font:14px/1.55 system-ui!important;letter-spacing:0;overflow-wrap:anywhere;text-align:left;padding:12px 13px 20px!important;background:radial-gradient(ellipse at top,#253653,#11192c 40%,#0c1221 88%)!important}
+#ov .journal [data-jpage][hidden]{display:none!important}
+#ov .journal .ph{margin:0 0 9px!important}
+#ov .journal .ph b{color:var(--honey);font-size:20px}
+#ov .journal button:is([data-jpart],[data-st],[data-jtab],[data-jgo]){box-sizing:border-box;min-width:0;min-height:0;margin:0;padding:0;font:700 13px/1.4 system-ui;color:#f6d397;text-shadow:none;border:1px solid transparent!important;border-image:none!important;box-shadow:none!important;background:none!important;cursor:pointer;touch-action:manipulation}
+#ov .journal button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#ov .journal .jr-tabs{display:flex;background:#080e1cb8;padding:3px;border-radius:9px;border:1px solid var(--seam);gap:3px}
+#ov .journal .jr-tabs button[data-jtab]{flex:1;border-radius:6px;min-height:34px;color:#bcc8dc}
+#ov .journal .jr-tabs button[aria-pressed=true]{background:linear-gradient(#57432e,#34271d)!important;color:#ffe6ad;border-color:#b29058!important}
+#ov .journal .jr-route{display:flex;align-items:center;justify-content:space-between;position:relative;margin:10px 0 11px;background:linear-gradient(#766446,#766446) center/98% 1px no-repeat}
+#ov .journal .jr-route button[data-jpart]{width:min(9.4%,36px);aspect-ratio:1;border-radius:50%;background:#131e32!important;color:#9aabbe;border-color:#4d5a71!important;font-size:12px}
+#ov .journal .jr-route button.done{color:#adf2d9;background:#143633!important;border-color:#558c7e!important}
+#ov .journal .jr-route button.here{color:#ffe7a8;border-color:#fcce7b!important}
+#ov .journal .jr-route button[aria-pressed=true]{background:linear-gradient(#fff1c4,#d79c4c)!important;color:#37220e!important;border-color:#fff0bb!important;box-shadow:0 0 9px #ffcd6866!important}
+#ov .journal .jr-hero{border:1px solid #d5b77b;border-radius:12px;background-color:#152239;background-size:cover;background-position:center 52%;box-shadow:inset 0 0 20px #06082470;min-height:146px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:end;padding:12px 14px 10px;text-shadow:0 2px 5px #050615}
+#ov .journal .jr-kicker{display:flex;gap:8px;align-items:center;font-weight:700;font-size:12px;color:#ffe6a0;align-self:start;padding:3px 10px;margin-bottom:auto;border-radius:6px;border:1px solid #ffda8966;background:#0d162bdf}
+#ov .journal .jr-kicker i{height:10px;width:1px;background:#f2d89cb3}
+#ov .journal .jr-title{color:#fff4da;font-size:23px;line-height:1.35;font-weight:850;margin:12px 0 7px}
+#ov .journal .jr-meter{height:6px;border-radius:5px;background:#02081ec9;box-shadow:0 0 0 1px #e3ca8959;overflow:hidden}
+#ov .journal .jr-meter i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#c08239,#ffdf88 75%,#fff5ca)}
+#ov .journal .jr-count{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-top:5px;color:#edf1ff}
+#ov .journal .jr-count strong{color:#ffe8ae;font-size:14px}
+#ov .journal :is(.jr-now,.jr-gifts,.jr-summary,.jr-boss){background:#111c30d9;border-radius:10px;border:1px solid var(--seam);padding:12px 14px;margin-top:10px}
+#ov .journal .jr-now{background:linear-gradient(120deg,#28375296,#101b2c);border-left:3px solid #f3c47d}
+#ov .journal .jr-eyebrow{font-size:12px;font-weight:700;color:var(--honey)}
+#ov .journal .jr-ch{font-size:16px;color:#fff2d8;font-weight:800;margin:4px 0}
+#ov .journal .jr-txt{font-size:14px;color:#e3ebfa}
+#ov .journal .jr-txt b{color:var(--jade)}
+#ov .journal .jr-txt em{color:#ffb191}
+#ov .journal .jr-steps{font-size:12px;color:#b1c0da;margin-top:5px}
+#ov .journal button.jr-go[data-jgo]{width:100%;min-height:41px;margin-top:10px;padding:6px;border-radius:7px;background:linear-gradient(175deg,#ffedbc,#edbe72 58%,#dba14f)!important;border-color:#ffe8ac!important;color:#35200e;font-weight:850;font-size:15px;box-shadow:0 2px 6px #0005!important}
+#ov .journal button.jr-go.stop{background:#642d34!important;color:#ffddc9;border-color:#bc6c5d!important}
+#ov .journal button.jr-go:disabled{opacity:.65;font-size:12px}
+#ov .journal .jr-msg:not(:empty){color:#ffc4a5;margin-top:6px;font-size:12px}
+#ov .journal .jr-boss{display:flex;gap:12px;align-items:center;padding:7px 12px;background:radial-gradient(circle at 12% 50%,#82506761,transparent 35%),linear-gradient(110deg,#30202b,#191c31);border-color:#b7817061}
+#ov .journal .jr-boss img{height:64px;width:62px;object-fit:contain;filter:drop-shadow(0 2px 4px #080414)}
+#ov .journal .jr-boss img.jr-land{height:52px;object-fit:cover;border-radius:8px}
+#ov .journal .jr-boss .jr-eyebrow{color:#ffb997}
+#ov .journal .jr-loot{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+#ov .journal .jr-loot span{background:#0712249c;border:1px solid #b1bfdb33;color:#d2dded;font-size:12px;padding:4px 8px;border-radius:6px}
+#ov .journal .jr-loot strong{color:#ffdc91;margin-left:3px}
+#ov .journal .jr-heading{font-size:15px;font-weight:800;display:flex;align-items:center;gap:9px;margin:16px 0 6px;color:var(--honey)}
+#ov .journal .jr-heading:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#97714e,transparent)}
+#ov .journal .jr-list{position:relative;padding-left:16px}
+#ov .journal .jr-list:before{content:'';position:absolute;left:4px;top:32px;bottom:32px;background:#776545;width:1px}
+#ov .journal .jr-row{position:relative;display:flex;align-items:center;gap:9px;border:1px solid #52607959;background:#0d1729bb;border-radius:8px;padding:7px;margin:6px 0}
+#ov .journal .jr-row:before{content:'';position:absolute;left:-16px;width:6px;height:6px;transform:rotate(45deg);border:1px solid #afa078;background:#222c40}
+#ov .journal .jr-row.passed:before{background:#68c8ad;border-color:#95ded2}
+#ov .journal .jr-row.current:before{background:#ffd484;box-shadow:0 0 6px #ffbf60}
+#ov .journal .jr-row.current{border-color:#cd9d55;background:#382d29}
+#ov .journal .jr-art img{border-radius:5px;object-fit:cover;width:44px;height:48px;display:block}
+#ov .journal .jr-art .jr-foe{object-fit:contain;background:#2d2639}
+#ov .journal .jr-nm{flex:1;color:#f3f3ec;font-size:13px}
+#ov .journal .jr-nm>div{color:#ccaf7e;font-size:11px}
+#ov .journal .passed .jr-nm>div{color:var(--jade)}
+#ov .journal .locked .jr-nm{color:#aebacf}
+#ov .journal .locked img{filter:grayscale(.7);opacity:.6}
+#ov .journal .jr-row button[data-st],#ov .journal .jr-summary button[data-jpart]{padding:7px 10px;border-radius:6px;border-color:#bfa06e99!important;background:#4432218a!important}
+#ov .journal .jr-summary button[data-jpart]{display:block;margin-top:8px}
+#ov .journal .jr-next[data-jpart]{margin-top:10px;display:grid;text-align:left;gap:3px;width:100%;padding:11px 14px;line-height:1.6;border-radius:10px;border-color:var(--seam)!important;background:linear-gradient(110deg,#202e4c,#152034)!important}
+#ov .journal .jr-next strong{font-size:16px;color:#fff3d3}
+#ov .journal .jr-next span:last-child{font-size:12px;color:#b9c6dc}
+@media(max-width:360px){
+ #ov .pn.journal{padding:9px!important}
+ #ov .journal .jr-route button[data-jpart]{font-size:11px}
+ #ov .journal .jr-title{font-size:20px}
+}
+@media(min-width:560px) and (max-height:520px){
+ #ov .journal .jr-hero{min-height:108px;padding:8px 12px}
+ #ov .journal .jr-title{margin:2px 0;font-size:19px}
+}
+body:has(#ov[data-k="story"]:not([hidden])) :is(#vzc,#vzt,#tipc){display:none!important}
+#ov .journal .jr-art img.jr-face{object-position:center 25%;background:radial-gradient(#635043,#14213a)}
+#ov .journal .jr-route button[data-jpart]{position:relative}
+#ov .journal .jr-route button[data-jpart]::after{content:"";position:absolute;inset:-6px 0}
+body #ov[data-k="story"] .pn.journal{display:block!important;columns:auto!important}
+body #ov[data-k="story"] .pn.journal .jr-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(min-width:900px){
+ #ov .journal .jr-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+ #ov .journal .jr-heading{margin-top:0}
+}
+</style>
 </head>
 <body>
 <div id="ttl"><div class="bgb"></div><div class="fr"><div class="bg"></div><div class="sh"></div><div class="emb"></div>
@@ -1615,11 +1698,143 @@ g.strokeStyle='#9a4a3a';g.lineWidth=.6;g.beginPath();g.moveTo(5.2,hy-3.4);g.line
 g.restore();
 g.save();g.font='600 11px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(10,8,6,.85)';g.strokeText(N.n,N.x,N.y-39);g.fillStyle='#ffe0a0';g.fillText(N.n,N.x,N.y-39);
 g.font='9px system-ui';g.strokeText('🏗️ ผู้บัญชาการ · พัฒนาค่าย',N.x,N.y-50);g.fillStyle='#c8b090';g.fillText('🏗️ ผู้บัญชาการ · พัฒนาค่าย',N.x,N.y-50);g.restore();npcSay('cmd',N.x,N.y,NPCSAY.cmd,210,64)}
-function storyUI(){if(!me.cls)return;stInit();ov.dataset.k='story';ov.hidden=false;const q=me.sty;
-let h=hdr('📜','รอยผนึกแตก','เนื้อเรื่องหลัก · ภาค 1');
-h+='<div class="card"><div class="cap">ภารกิจปัจจุบัน</div><div style="padding:4px 0">'+(STY[q.s]?stTxt():'✅ '+stTxt())+'</div><div style="font-size:12px;opacity:.8;padding:4px 0 0;border-top:1px dashed rgba(255,216,140,.25)">🎒 กระเป๋าอุปกรณ์ '+MAXBAG+'/'+BAGTOP()+' ช่อง'+(MAXBAG<BAGTOP()?' · จบบทนี้ได้อีก +'+BAGSTEP+' ช่อง':' · ขยายเต็มแล้ว')+'</div></div>';
-h+='<div class="card"><div class="cap">บทที่ผ่านมา (แตะเพื่ออ่านซ้ำ)</div>'+STCH.map((n,i)=>{const cur=STY[q.s]?STY[q.s].c:99,done=i<cur,on=i===cur;return'<div class="sr" style="padding:5px 0"><div class="nm"><b style="'+(done?'':on?'color:#ffd84a':'opacity:.5')+'">'+(done?'✅ ':on?'▶️ ':'🔒 ')+n+'</b></div>'+(done||on?'<button class="rb" data-st="r'+i+'">อ่าน</button>':'')+'</div>'}).join('')+'</div>';
-ov.innerHTML='<div class="pn" data-pn="story">'+h+'</div>'}
+// Chapter order and rewards come from the same quest list used by stDone.
+// Story dungeons use event keys rather than permanent map IDs.
+const journalFoes={
+ echo:'เงามืดของอาซาเอล',siege:'ทูตแห่งความหิว · ผู้กลืนดาว',eye:'เนรา · ดวงตาแห่งราชินี',
+ queen:'ราชินีผู้กลืนดาว',nyx:'นิกซ์ ผู้ทอเงา',root:'ราชันรากดำ',rte:'ผู้กลืนราก',
+ cas:'คาสเซียน · ผู้บัญชาการองครักษ์ดาว',orn:'ราชาโอเรียน · ผู้ครองบัลลังก์ดาว',
+ esc:'ผู้ตีระฆังเงา',clk:'ผู้เฝ้าระฆังร่วง',vsp:'เวสเปอร์ · ผู้พิทักษ์แห่งอารัณยา',
+ mdf:'ราชาหมาป่าดาว',qsh:'ราชินีที่เหลือแต่เปลือก',hfg:'ความหิวของดาว',
+ hdf:'คราเคนเมฆ',gdl:'กัปตันกริฟ',wbl:'ผู้เฝ้าไข่มุก',wsk:'วาฬกลืนฟ้า',
+ ctw:'ผู้รักษาเวลา',cwn:'ภาพสะท้อนโอเรียน',wvr:'ผู้ทอ',
+ ptd:'ตัวกัดรากยักษ์',pnq:'ราชินีกัดแผ่นดิน',pfn:'เงาผู้แบก'
+};
+function journalBoss(st){
+ if(st.g==='boss')return MAPS[st.m]?.boss?.n;
+ if(st.g==='tw')return TWB[twBI(st.n)].n+' · ชั้น '+st.n;
+ if(st.g==='wb')return WBN;
+ return journalFoes[st.g]
+}
+function journalBook(index){
+ const at=Math.min(STY.length,Math.max(0,index|0)),parts=[];
+ const chapters=STCH.map((title,id)=>{
+  const part=Number(/^ภาค (\d+)/.exec(title)?.[1]||1);
+  const ch={id,part,title:title.replace(/^ภาค \d+ · /,''),steps:[],done:0};
+  if(!parts[part-1])parts[part-1]={id:part,title:RGC.T[part],chapters:[],total:0,done:0};
+  parts[part-1].chapters.push(ch);return ch
+ });
+ STY.forEach((st,i)=>{
+  const ch=chapters[st.c],p=parts[ch.part-1];
+  ch.steps.push(st);p.total++;
+  if(i<at){ch.done++;p.done++}
+ });
+ const here=STY[at]?chapters[STY[at].c]:null;
+ return {parts,chapters,here,at,current:here?.part||parts.length}
+}
+// Additional story gifts are granted by the chapter callbacks, outside stGive.
+const journalStars={p7rs:5,p7c2:10,p7c3:10,p7c4:10,p7c5:25,p8rp:5,p8c2:10,
+ p8c3:10,p8lg:5,p8c4:12,p8c5:20,p9c1:10,p9sf:5,p9c2:10,p9gr:5,p9c3:12,
+ p9st:6,p9c4:12,p9ec:5,p9e9:30,pa5e:40};
+function journalRewards(ch){
+ const sum={},gifts=[];
+ for(const st of ch.steps.slice(ch.done)){
+  for(const tag of Object.keys(st))if(journalStars[tag])sum.stars=(sum.stars||0)+journalStars[tag];
+  const mount=st.p8c5?7:st.p9e9?8:st.pa5e?9:0;
+  if(mount&&!(me.mts||[]).includes(mount))gifts.push('พาหนะ '+MOUNTS[mount].n);
+  const pet=st.p9e9?'star9':st.pa5e?'sap10':null;
+  if(pet){const id=PETS.findIndex(p=>p&&p[pet]);if(id>=0&&!(me.pets||[]).includes(id))gifts.push('สัตว์เลี้ยง '+PETS[id].n)}
+  for(const [key,value] of Object.entries(st.rw||{})){
+   if(key==='rbs'&&me.rb)continue;
+   sum[key]=(sum[key]||0)+value
+  }
+ }
+ return gifts.map(x=>'<span>'+x+'</span>').join('')+Object.entries(sum).map(([key,n])=>'<span>'+(key==='stars'?'เศษดาว':STRW[key])+' <strong>'+n.toLocaleString('en-US')+'</strong></span>').join('')
+}
+function journalImage(name,part,step){
+ const position=step?15+step.c*31%70:50;
+ if(step?.g==='tw')return '<img alt="" class="jr-foe" loading="lazy" src="hd-twf'+String(twBI(step.n)+1).padStart(2,'0')+'.webp">';
+ if(!name&&step?.k){
+  const key=npcpKey(step.k);
+  if(key)return '<img alt="" class="jr-face" loading="lazy" src="npcf-'+key+'.webp">'
+ }
+ const id=name?bsaId({n:name}):null;
+ return '<img alt="" loading="lazy" class="'+(id==null?'jr-land':'jr-foe')+'" src="'+(id==null?rgSrc(part):'hd-bs'+String(id).padStart(2,'0')+'.webp')+'" style="object-position:'+position+'% center">'
+}
+function journalPage(book,part){
+ const p=book.parts[part-1],here=book.here,active=here&&book.current===part;
+ const pct=Math.floor(p.done*100/p.total),next=book.parts[part];
+ const route=book.parts.map(t=>{
+  const state=t.done===t.total?'done':t.id===book.current?'here':'later';
+  return '<button type="button" data-jpart="'+t.id+'" class="'+state+'" aria-label="ภาค '+t.id+' '+t.title+'" aria-pressed="'+(part===t.id)+'">'+t.id+'</button>'
+ }).join('');
+ let h='<div class="jr-route" aria-label="เส้นทางทั้งสิบภาค">'+route+'</div>'+
+ '<div class="jr-columns"><div><div class="jr-hero" style="background-image:linear-gradient(180deg,#090e2008 5%,#0a102048 32%,#080e1cf5 96%),url('+rgSrc(part)+')">'+
+ '<div class="jr-kicker">ภาค '+part+' <i></i> '+(active?'กำลังผจญภัย':p.done===p.total?'สำเร็จแล้ว':'ยังไม่ปลดล็อก')+'</div>'+
+ '<div class="jr-title">'+p.title+'</div><div class="jr-meter"><i style="width:'+pct+'%"></i></div>'+
+ '<div class="jr-count"><span>สำเร็จ '+p.done+' / '+p.total+' เควส</span><strong>'+pct+'%</strong></div></div>';
+ if(active){
+  const st=STY[book.at],on=AQ&&AQ.src==='st';
+  const foe=STY.slice(book.at).find(s=>journalBoss(s)&&!(s.g==='tw'&&me.twBest>=s.n));
+  const name=foe&&journalBoss(foe),blocked=isDg()||MAPS[curMap]?.pvp||MAPS[curMap]?.trial;
+  h+='<section class="jr-now"><div class="jr-eyebrow">◆ &nbsp;ภารกิจปัจจุบัน</div><div class="jr-ch">'+here.title+'</div>'+
+   '<div class="jr-txt">'+stTxt()+'</div><div class="jr-steps">เหลือ '+(here.steps.length-here.done)+' เควสในบทนี้</div>'+
+   '<button type="button" class="jr-go '+(on?'stop':'')+'" data-jgo '+(!on&&blocked?'disabled':'')+'>'+
+   (on?'หยุดเดินออโต้':blocked?'ออกจากพื้นที่นี้ก่อนเดินออโต้':AQ?'เปลี่ยนมาเดินเควสเนื้อเรื่อง':'เดินเควสออโต้')+'</button>'+
+   '<div class="jr-msg" role="status"></div></section>';
+  if(name)h+='<div class="jr-boss">'+journalImage(name,book.chapters[foe.c].part,foe)+'<div><div class="jr-eyebrow">บอสถัดไป'+(foe.c===here.id?' · บทนี้':' · ภาค '+book.chapters[foe.c].part)+'</div><strong>'+name+'</strong></div></div>';
+  const reward=journalRewards(here);
+  h+='<section class="jr-gifts"><div class="jr-eyebrow">รางวัลที่เหลือในบทนี้</div><div class="jr-loot">'+reward+
+    (MAXBAG<BAGTOP()?'<span>กระเป๋า <strong>+'+Math.min(BAGSTEP,BAGTOP()-MAXBAG)+' ช่อง</strong></span>':'')+'</div>'+
+    '<div class="jr-steps">กระเป๋าอุปกรณ์ '+MAXBAG+' / '+BAGTOP()+' ช่อง</div></section>'
+ }else{
+  h+='<div class="jr-summary">'+(part>book.current?'ปลดล็อกเมื่อจบภาค '+(part-1)+' · '+book.parts[part-2].title:!here&&part===book.current?'จบเนื้อเรื่องครบทุกภาคแล้ว · อ่านเรื่องราวย้อนหลังได้':'จบครบทั้ง '+p.chapters.length+' บทแล้ว')+
+   (part!==book.current?'<button type="button" data-jpart="'+book.current+'">กลับไปภาค '+book.current+'</button>':'')+'</div>'
+ }
+ h+='</div><div><div class="jr-heading">เส้นทางประจำภาค</div><div class="jr-list">';
+ for(const ch of p.chapters){
+  const done=ch.done===ch.steps.length,open=done||ch===here;
+  const enemy=ch.steps.find(journalBoss),name=enemy&&journalBoss(enemy);
+  const portrait=enemy||ch.steps.find((st,i)=>i>0&&st.k)||ch.steps[0];
+  const [num,...title]=ch.title.split(' · ');
+  h+='<div class="jr-row '+(ch===here?'current':done?'passed':'locked')+'"><div class="jr-art">'+journalImage(name,part,portrait)+'</div><div class="jr-nm">'+
+   '<div>'+num+' · '+(done?'สำเร็จ':open?ch.done+' / '+ch.steps.length+' เควส':'ยังล็อก')+'</div><strong>'+(title.join(' · ')||ch.title)+'</strong></div>'+
+   (open?'<button type="button" data-st="r'+ch.id+'" aria-label="อ่านย้อนหลัง '+ch.title+'">อ่าน</button>':'')+'</div>'
+ }
+ h+='</div>';
+ if(next)h+='<button class="jr-next" type="button" data-jpart="'+next.id+'"><span>'+(p.done===p.total?'ภาคถัดไป':'เมื่อจบภาคนี้')+' · ภาค '+next.id+'</span><strong>'+next.title+' ›</strong><span>'+MAPS[RGC.R[next.id][0]].n+' · '+next.chapters.length+' บท</span></button>';
+ return h+'</div></div>'
+}
+function storyUI(){
+ if(!me.cls)return;stInit();ov.dataset.k='story';ov.hidden=false;
+ const book=journalBook(me.sty.s);
+ ov.innerHTML='<div class="pn journal" data-pn="story">'+hdr('📜','สมุดผจญภัย','เนื้อเรื่องหลัก · '+book.at+' / '+STY.length+' เควส')+
+  '<div class="jr-tabs">'+['เส้นทาง','คัตซีน','คลังภาพ'].map((s,i)=>'<button type="button" data-jtab="'+i+'" aria-pressed="'+(i===0)+'">'+s+'</button>').join('')+'</div>'+
+  '<div data-jpage="0">'+journalPage(book,book.current)+'</div><div data-jpage="1" hidden></div><div data-jpage="2" hidden></div></div>';
+ const pn=ov.querySelector('.journal');
+ function top(){ov.scrollTop=0;pn.scrollTop=0}
+ top();
+ pn.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-jpart],[data-jtab],[data-jgo]');
+  if(!btn||btn.disabled)return;
+  e.stopPropagation();
+  if(btn.hasAttribute('data-jgo')){
+   if(AQ&&AQ.src==='st'){aqStop('หยุดออโต้เควสแล้ว');ov.hidden=true;return}
+   if(!STY[me.sty.s]){storyUI();return}
+   if(AQ)aqStop();
+   aqStart('st');
+   if(!ov.hidden)pn.querySelector('.jr-msg').textContent=banner?.s||'ยังเริ่มออโต้เควสไม่ได้';
+   return
+  }
+  if(btn.dataset.jpart){
+   pn.querySelector('[data-jpage="0"]').innerHTML=journalPage(journalBook(me.sty.s),Number(btn.dataset.jpart))
+  }else{
+   pn.querySelectorAll('[data-jtab]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+   pn.querySelectorAll('[data-jpage]').forEach(page=>page.hidden=page.dataset.jpage!==btn.dataset.jtab)
+  }
+  top()
+ })
+}
 function stAct(a){if(a[0]==='r'){const c=+a.slice(1),q=me.sty,L=[];STY.forEach((st,i)=>{if(st.c!==c||i>q.s)return;if(i<q.s||q.a>=1)(st.pre||[]).forEach(x=>L.push(x));if(i<q.s)(st.post||[]).forEach(x=>L.push(x))});if(c===6&&q.e)STEND[q.e].forEach(x=>L.push(x));
 if(!L.length)L.push(['nar','ยังไม่มีบันทึกในบทนี้']);ov.hidden=true;stSay([['nar','— '+STCH[c]+' —']].concat(L),null)}}
 setInterval(()=>{try{stTick()}catch(e){console.error(e)}},400);
@@ -14128,7 +14343,7 @@ function czReplay(id){const d=CZDEF[id];if(!d)return;let L=d.get();if(!L)return;
 stSay(L,()=>{CZ.rp=0;if(post&&post.length)setTimeout(()=>stSay(post,null,{cine:1}),60)},{cine:1})}
 try{storyUI=(f=>function(){const r=f.apply(this,arguments);try{if(ov.dataset.k!=='story')return r;const pn=ov.querySelector('[data-pn="story"]');if(!pn)return r;
 const h='<div class="card"><div class="cap">🎬 ฉากสำคัญ · ดูซ้ำแบบคัตซีน</div>'+CZORD.map(id=>{const d=CZDEF[id],ok=czUnlocked(id);return'<div class="sr" style="padding:5px 0"><div class="nm"><b style="'+(ok?'':'opacity:.5')+'">'+(ok?'🎬 ':'🔒 ')+d.nm+'</b><small>'+d.sub+'</small></div>'+(ok?'<button class="rb" data-csr="'+id+'">ดู</button>':'')+'</div>'}).join('')+'</div>';
-const cards=pn.querySelectorAll('.card');const anchor=cards[1]||cards[0];if(anchor)anchor.insertAdjacentHTML('afterend',h);else pn.insertAdjacentHTML('beforeend',h);
+pn.querySelector('[data-jpage="1"]').insertAdjacentHTML('beforeend',h);
 pn.querySelectorAll('[data-csr]').forEach(b=>b.onclick=e=>{e.stopPropagation();czReplay(b.dataset.csr)})}catch(e){}return r})(storyUI)}catch(e){}
 ['ggDraw','aqDraw','onbArrow'].forEach(n=>{try{const f=window[n];if(typeof f!=='function')return;window[n]=function(){if(CZ.on)return;return f.apply(this,arguments)}}catch(e){}});
 const FG={quick:0,busy:0,ph:'',p:0,v:1,dir:1,c:.5,gw:.2,pw:.06,lt:0,tb:0,res:null,t0:0,raf:0,auto:0,sel:null};
@@ -32656,7 +32871,7 @@ document.body.appendChild(v);set()}
 try{storyUI=(f=>function(){const r=f.apply(this,arguments);try{if(ov.dataset.k!=='story')return r;const pn=ov.querySelector('[data-pn="story"]');if(!pn)return r;cgEl();
 let u=0;const it=CGL.map(c=>{const n=c[0],ok=cgUnl(n);if(ok)u++;return ok?'<button data-cgv="'+n+'" aria-label="'+CGNM[n]+'"><img loading="lazy" src="'+cgSrc(n,1)+'" alt=""><small>'+n+'. '+CGNM[n]+'</small></button>':'<button class="lk" disabled aria-label="ยังไม่ปลดล็อก"><span>🔒</span></button>'}).join('');
 const h='<div class="card" id="cggal"><div class="cap">🖼 ภาพเนื้อเรื่อง · '+u+'/29</div><div class="cggr">'+it+'</div></div>';
-const cz=pn.querySelector('[data-csr]');const anc=cz?cz.closest('.card'):null;if(anc)anc.insertAdjacentHTML('beforebegin',h);else pn.insertAdjacentHTML('beforeend',h);
+pn.querySelector('[data-jpage="2"]').insertAdjacentHTML('beforeend',h);
 pn.querySelectorAll('[data-cgv]').forEach(b=>b.onclick=e=>{e.stopPropagation();cgView(+b.dataset.cgv)})}catch(e){CGX.err=String(e)}return r})(storyUI)}catch(e){}
 const RGC={off:0,hold:1200,img:{},last:0,cur:0,min0:0,n:0,
 R:{1:[1,2,3,4,5,6,7,8],2:[9,10,11,12,13,14,15,16,17,18],3:[19,20,21,22],4:[23,24,25,26],5:[27,28,29],6:[30,31,32,33],7:[34,35,36],8:[38,39],9:[40,41,42],10:[43,44,45]},
