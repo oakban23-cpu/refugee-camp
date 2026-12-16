@@ -13,17 +13,199 @@ const Commander = (()=>{
   const roles=[[0,1,2,3,4,5,6,7],[8,2,4,3,0,5,6],[7,1,2,3,4,5],[0,7,8,3],[1,4,5],[0,2]];
   const heroes=names.flatMap((s,r)=>s.split(' ').map((name,i)=>({name,r,job:roles[r][i],price:[30,100,350,1200,4500,12000][r]})));
   const valid=i=>Number.isInteger(i)&&i>=0&&i<heroes.length;
+  // Rates are fixed at departure because deployed members cannot change equipment.
+  const routes=[
+    ['ป่าเรืองแสง','wtr',15,300,80,100,2,'hp',2],
+    ['เหมืองแมงป่อง','sco',30,740,165,190,3,'s1',2],
+    ['ล่าหมาป่าสายฟ้า','wwf',60,1200,360,360,5,'hp',6],
+    ['สุสานใต้พิภพ','mum',180,1950,940,880,9,'s1',5],
+    ['ผู้พิทักษ์วิหาร','anu',360,2900,2080,1650,15,'s2',2],
+    ['รอยแยกต้องห้าม','shd',720,4400,4600,3100,26,'s2',4]
+  ].map(([name,art,min,target,gold,xp,dust,item,count])=>({name,art,min,target,gold,xp,dust,item,count}));
+  const slots=['อาวุธ','เกราะ','หมวก','รองเท้า','แหวน','สร้อย'];
+  const gear=Array.from({length:18},(_,i)=>{
+    const tier=Math.floor(i/6),slot=i%6;
+    const [hp,atk,def]=[[0,17,0],[120,0,12],[80,0,10],[60,6,5],[0,10,4],[100,9,0]][slot].map(x=>x*(tier+1));
+    return {tier,slot,hp,atk,def,name:slots[slot]+['ผู้บุกเบิก','อัศวิน','ดารา'][tier]}
+  });
+  const starCost=[0,2,6,12,24,48];
+  const routeOK=k=>Number.isInteger(k)&&k>=0&&k<routes.length;
+  const gearOK=k=>Number.isInteger(k)&&k>=0&&k<gear.length;
+  const amt=(n,max=999999)=>Number.isSafeInteger(n)?Math.min(max,Math.max(0,n)):0;
+  const buildings=['ศาลากลาง','โรงเตี๊ยม','บ้านพักฮีโร่','โรงพยาบาล','สนามฝึก','โรงตีเหล็ก','กำแพง','หอคอยเวท','ฟาร์ม','คลังเสบียง'];
+  const defaults=[1,1,0,0,1,0,0,0,0,0];
+  const hour=3600000,week=168*hour;
+  // Monday 00:00 in Bangkok.
+  const monday=now=>Math.floor((now+79*hour)/week)*week-79*hour;
+  const giants=[['ราชันลาวา',0,32],['อสูรเหมันต์',1,42],['เจ้าสุสาน',2,22]];
+  const giantAt=start=>giants[Math.abs(Math.floor(start/week))%giants.length];
+  function campData(c){
+    const levels=defaults.map((x,i)=>Math.max(x,amt(c?.levels?.[i],5)));
+    for(let i=1;i<levels.length;i++)levels[i]=Math.min(levels[i],levels[0]);
+    return {levels,wood:amt(c?.wood??24),stone:amt(c?.stone??12),farmAt:amt(c?.farmAt,Number.MAX_SAFE_INTEGER),
+      reserve:amt(c?.reserve,8+levels[9]*6),training:amt(c?.training,90)||50,boost:amt(c?.boost,15)}
+  }
+  const capacity=c=>8+6*c.levels[9];
+  function accrue(c,now){
+    if(!c.levels[8])return;
+    if(!c.farmAt)c.farmAt=now;
+    const ticks=Math.max(0,Math.floor((now-c.farmAt)/hour));
+    c.farmAt+=ticks*hour;
+    c.reserve=Math.min(capacity(c),c.reserve+ticks*c.levels[8])
+  }
+  function price(c,i){
+    const n=c.levels[i]+1,f=i===0?2:1;
+    return {gold:50*n*n*f,wood:6*n*f,stone:3*n*f}
+  }
+  const supplies=(id,win)=>[3,5,8,15,24,36][id]*(win?2:1);
+  const fort=c=>[c.levels[6],c.levels[7],c.levels[3]];
+  function contest(v){
+    return {start:amt(v?.start,Number.MAX_SAFE_INTEGER),tries:amt(v?.tries,3),best:amt(v?.best,10000000),
+      last:v?.last?guardClean({logs:[v.last]},{}).logs[0]||null:null}
+  }
+  const weekPrize=score=>score?Math.min(30,1+Math.floor(score/4000)):0;
+  function chance(s,id){
+    if(!s.team.length)return 0;
+    const power=s.team.reduce((n,i)=>n+stats(s,i).power,0);
+    return Math.min(100,Math.floor(100*power/routes[id].target)+(s.trip===null?s.camp.levels[2]*3:s.camp.boost))
+  }
+  function reward(id,win,drop,bonus){
+    const r=routes[id],share=n=>win?n:Math.floor(n/4);
+    const xp=share(r.xp);
+    return {id,win,drop:win?drop:null,bonus:win&&bonus,gold:share(r.gold),xp,player:Math.floor(xp/5),
+      dust:win?r.dust+(bonus?2:0):1,item:r.item,count:win?r.count:0}
+  }
+  function roll(s,random){
+    const id=s.trip,win=random()<chance(s,id)/100;
+    const rare=random()*100,scout=s.team.some(i=>heroes[i].job===6);
+    const tier=rare<[0,0,2,6,14,25][id]?2:rare<[6,12,20,40,65,85][id]?1:0;
+    return reward(id,win,6*tier+Math.floor(random()*6),random()<(scout?.3:.1))
+  }
+  // The account save includes the character rewards and the completed order together.
+  function credit(c,r,addXP){
+    c.gold=Math.min(999999999,amt(c.gold,999999999)+r.gold);
+    if(!c.inv||typeof c.inv!=='object'||Array.isArray(c.inv))c.inv={};
+    c.inv[r.item]=Math.min(999,amt(c.inv[r.item],999)+r.count);
+    if(addXP){addXP(r.player);return}
+    c.lv=Math.max(1,amt(c.lv,99));
+    if(c.lv===99){
+      if(!c.ast||typeof c.ast!=='object'||Array.isArray(c.ast))c.ast={};
+      const a=c.ast;
+      a.n=amt(a.n,200);a.x=amt(a.x,2000000)+r.player;
+      while(a.n<200&&a.x>=Math.round(500000*(1+a.n*.01))){a.x-=Math.round(500000*(1+a.n*.01));a.n++}
+      if(a.n===200)a.x=0;
+      return
+    }
+    c.xp=amt(c.xp,10000000)+r.player;
+    while(c.lv<99&&c.xp>=playerNeed(c.lv)){c.xp-=playerNeed(c.lv);c.lv++}
+    if(c.lv===99)c.xp=0
+  }
+  const playerNeed=lv=>Math.round((lv<30?50+lv*40+(lv>19?(lv-19)*(lv-19)*60:0):7210+(lv-29)*1000+(lv-29)*(lv-29)*15)*(lv>=60?1+(Math.min(lv,75)-59)*.15+Math.max(0,lv-75)*.05:1));
+  const waves=['กูลป่า','ฝูงค้างคาวพิษ','ภูตหิมะ','ฝูงอิมป์เพลิง','ราชันยักษ์ไม้','กองทัพโครงกระดูก','อัศวินกระดูก','วิญญาณหลอน','โกเลมน้ำแข็ง','เจ้าแห่งลาวา'];
+  const notifyLead=15*60000;
+  const nine=fn=>Array.from({length:9},(_,j)=>fn(j));
+  const position=j=>Number.isInteger(j)&&j>=0&&j<9;
+  const away=(s,i)=>!!s.until&&s.team.includes(i);
+  const preferred=i=>[0,0,2,2,2,1,1,1,1][heroes[i].job];
+  function formation(ids,xp){
+    const taken=new Set();
+    return nine(j=>{
+      const i=ids?.[j];
+      if(!valid(i)||!(i in xp)||taken.has(i))return null;
+      taken.add(i);return i
+    })
+  }
+  function guardClean(v,xp){
+    const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
+      at:amt(b.at,Number.MAX_SAFE_INTEGER),help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
+      ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
+      units:nine(j=>{
+        const u=b.units[j];
+        return valid(u?.i)?{i:u.i,p:amt(u.p,99999),style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
+      })
+    })):[];
+    return {grid:formation(v?.grid,xp),next:amt(v?.next,Number.MAX_SAFE_INTEGER),logs,
+      pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
+  }
+  function muster(s,at,help=0){
+    return {at,help,fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i)?null:{i,p:stats(s,i).power,style:s.kit[i].slice()})}
+  }
+  // A report holds only the deployed units as they were when the wave started.
+  // Each lane takes its own hits, then overflow passes through the common wall to the gate.
+  function siege(b){
+    const lanes=[0,0,0],steps=[];
+    const [wallLv,tower,clinic]=b.fort||[0,0,0],wallMax=1200+wallLv*200;
+    let wall=wallMax,gate=1000,repair=clinic*12,score=0;
+    b.units.forEach((u,j)=>{
+      if(!u)return;
+      const job=heroes[u.i].job,p=u.p*(preferred(u.i)===Math.floor(j/3)?1.25:1);
+      lanes[j%3]+=p;
+      if(job===7||job===4)repair+=Math.round(p*.04)
+    });
+    const total=lanes.reduce((n,x)=>n+x,0);
+    for(let n=1;n<=10&&gate>0;n++){
+      const boss=!!b.week||n%5===0,base=b.week?400+200*n+25*n*n:[140,220,320,440,615,610,760,930,1140,1540][n-1];
+      const before=[wall,gate],skill=b.help&&n%5===0?b.help:0;
+      const strikes=lanes.map((p,j)=>{
+        const focus=b.week?giantAt(b.week)[1]:1;
+        const target=Math.round(base*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
+        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0));
+        score+=Math.min(target,attack);
+        const leak=Math.max(0,target-attack);
+        const damage=Math.ceil(leak*.39*(skill===2?.25:1));
+        return {target,attack,damage}
+      });
+      const damage=strikes.reduce((n,l)=>n+l.damage,0);
+      gate=Math.max(0,gate-Math.max(0,damage-wall));
+      wall=Math.max(0,wall-damage);
+      const heal=gate>0?Math.min(wallMax-wall,repair,100+clinic*12):0;
+      wall+=heal;
+      steps.push({n,boss,before,wall,gate,strikes,heal,damage,skill})
+    }
+    const win=gate>0,cleared=steps.length-(win?0:1);
+    return {steps,win,cleared,wallMax,score:score+gate+wall,gold:total?cleared*30+(win?200:0):0,dust:total?Math.floor(cleared/3)+(win?3:0):0}
+  }
+  function resolveRaid(s,at,help){
+    const d=s.guard,b=muster(s,at,help),r=siege(b);
+    d.logs.unshift(b);d.logs.length=Math.min(4,d.logs.length);
+    if(d.pending<4&&(r.gold||r.dust)){
+      d.gold+=r.gold;d.dust+=r.dust;d.pending++
+    }
+  }
+  // Lazy offline resolution always runs BEFORE any changes to the lineup or stats.
+  function settle(s,now){
+    accrue(s.camp,now);
+    const start=monday(now);
+    if(start>s.contest.start)s.contest={start,tries:0,best:0,last:null};
+    const d=s.guard;
+    if(!d.next||now<d.next)return;
+    const count=1+Math.floor((now-d.next)/round);
+    d.next+=count*round;
+    for(let n=Math.min(4,count);n>0;n--)resolveRaid(s,d.next-n*round,0)
+  }
   function clean(v){
     const xp={};
     heroes.forEach((_,i)=>{if(Number.isInteger(v?.xp?.[i]))xp[i]=Math.max(0,Math.min(9900,v.xp[i]))});
     const team=Array.isArray(v?.team)?[...new Set(v.team.filter(i=>valid(i)&&i in xp))].slice(0,5):[];
-    return {xp,team,until:team.length&&Number.isSafeInteger(v?.until)&&v.until>0?v.until:0,seq:Number.isSafeInteger(v?.seq)?v.seq:0}
+    const until=team.length?amt(v?.until,Number.MAX_SAFE_INTEGER):0;
+    const stars={},kit={};
+    for(const i in xp){
+      stars[i]=amt(v?.stars?.[i],6)||1;
+      kit[i]=slots.map((_,j)=>{
+        const k=v?.kit?.[i]?.[j];
+        return gearOK(k)&&gear[k].slot===j?k:null
+      })
+    }
+    const last=v?.last;
+    return {xp,team,until,camp:campData(v?.camp),contest:contest(v?.contest),guard:guardClean(v?.guard,xp),seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
+      stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip:until&&routeOK(v?.trip)?v.trip:null,
+      last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus):null}
   }
-  function offers(period){
+  function offers(period,level=1){
     let seed=(period^0x345fce)>>>0;
     function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
     const ids=[];
-    for(let i=0;i<5;i++){
+    for(let i=0;i<4+level;i++){
       const pool=heroes.map((_,j)=>j).filter(j=>!ids.includes(j));
       const w=pool.map(j=>[400,300,180,90,25,5][heroes[j].r]/pool.filter(k=>heroes[k].r===heroes[j].r).length);
       let x=rand()*w.reduce((a,b)=>a+b);
@@ -33,39 +215,119 @@ const Commander = (()=>{
   }
   const level=(s,i)=>1+Math.floor((s.xp[i]||0)/100);
   function stats(s,i){
-    const {r,job}=heroes[i], scale=1+r*.22+(level(s,i)-1)*.08;
-    const hp=Math.round((900+[600,350,50,0,150,100,180,400,230][job])*scale);
-    const atk=Math.round((80+[0,25,36,45,7,50,17,10,23][job])*scale);
-    const def=Math.round((42+[65,28,8,0,12,5,15,40,16][job])*scale);
+    const {r,job}=heroes[i], scale=1+r*.22+(level(s,i)-1)*.08+((s.stars?.[i]||1)-1)*.25;
+    const plus=k=>(s.kit?.[i]||[]).reduce((n,j)=>n+(gear[j]?.[k]||0),0);
+    const hp=Math.round((900+[600,350,50,0,150,100,180,400,230][job])*scale)+plus('hp');
+    const atk=Math.round((80+[0,25,36,45,7,50,17,10,23][job])*scale)+plus('atk');
+    const def=Math.round((42+[65,28,8,0,12,5,15,40,16][job])*scale)+plus('def');
     return {hp,atk,def,power:Math.round(hp/10+atk*2+def)}
   }
-  function apply(state,cmd,gold,now){
+  function apply(state,cmd,gold,now,random=Math.random){
     const s=clean(state),{id,op,seq,period}=cmd;
-    let cost=0;
+    let cost=0,loot=null,bounty=null;
     if(seq!==s.seq)return {err:'stale'};
-    if(op==='hire'){
-      if(period!==Math.floor(now/round)||!offers(period).includes(id))return {err:'expired'};
+    settle(s,now);
+    const c=s.camp;
+    let challenge=null;
+    if(op==='build'){
+      if(!Number.isInteger(id)||id<0||id>=buildings.length)return {err:'invalid'};
+      const current=c.levels[id];
+      if(current!==cmd.level||current>=5||id&&current>=c.levels[0])return {err:'hall'};
+      const bill=price(c,id);
+      if(c.wood<bill.wood||c.stone<bill.stone)return {err:'material'};
+      if(!Number.isFinite(gold)||gold<bill.gold)return {err:'gold'};
+      cost=bill.gold;c.wood-=bill.wood;c.stone-=bill.stone;c.levels[id]++;
+      if(id===8&&!current)c.farmAt=now
+    }else if(op==='harvest'){
+      if(!c.reserve)return {err:'emptyFarm'};
+      if(c.wood+c.reserve*2>999999||c.stone+c.reserve>999999)return {err:'materialCap'};
+      c.wood+=c.reserve*2;c.stone+=c.reserve;c.reserve=0
+    }else if(op==='forge'){
+      const n=c.levels[5];
+      if(!gearOK(id)||id>=12||s.stock[id]<3||n<(id<6?1:3))return {err:'forge'};
+      cost=(id<6?100:300)*(11-n)/10;
+      if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
+      s.stock[id]-=3;s.stock[id+6]++
+    }else if(op==='weekly'){
+      const start=monday(now),w=s.contest;
+      if(cmd.start!==start||w.tries>=3||![1,2].includes(id))return {err:'week'};
+      const fight=muster(s,now,id);
+      if(!fight.units.some(Boolean))return {err:'noTeam'};
+      fight.week=start;
+      const score=siege(fight).score;
+      const dust=Math.max(0,weekPrize(score)-weekPrize(w.best));
+      if(s.dust+dust>999999)return {err:'cap'};
+      s.dust+=dust;fight.prize=dust;w.tries++;w.best=Math.max(score,w.best);w.last=fight;
+      challenge={score,dust,start}
+    }else if(op==='formation'){
+      if(!Array.isArray(cmd.grid)||cmd.grid.length!==9)return {err:'grid'};
+      const grid=formation(cmd.grid,s.xp);
+      if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i)&&s.guard.grid[j]!==i))return {err:'grid'};
+      s.guard.grid=grid
+    }else if(op==='defend'){
+      const d=s.guard;
+      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i)))return {err:'raid'};
+      resolveRaid(s,now,id);d.next=(d.next||now)+round
+    }else if(op==='spoils'){
+      const d=s.guard;
+      if(!d.pending)return {err:'empty'};
+      if(gold+d.gold>999999999||s.dust+d.dust>999999)return {err:'cap'};
+      bounty={gold:d.gold,dust:d.dust};
+      s.dust+=d.dust;d.pending=d.gold=d.dust=0
+    }else if(op==='hire'){
+      if(period!==Math.floor(now/round)||!offers(period,c.levels[1]).includes(id))return {err:'expired'};
       if(id in s.xp)return {err:'duplicate'};
       cost=Object.keys(s.xp).length?heroes[id].price:0;
       if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
-      s.xp[id]=0;
+      s.xp[id]=0;s.stars[id]=1;s.kit[id]=slots.map(()=>null);
       if(!s.until&&s.team.length<5)s.team.push(id)
     }else if(op==='toggle'){
       if(s.until||!valid(id)||!(id in s.xp))return {err:'locked'};
       if(s.team.includes(id))s.team=s.team.filter(j=>j!==id);
       else if(s.team.length<5)s.team.push(id);
       else return {err:'full'}
+    }else if(op==='depart'){
+      if(s.until||!s.team.length||!routeOK(id))return {err:'locked'};
+      c.boost=c.levels[2]*3;s.trip=id;s.until=now+routes[id].min*60000
+    }else if(op==='collect'){
+      if(s.trip===null||now<s.until)return {err:'locked'};
+      loot=s.last=roll(s,random);
+      const timber=supplies(s.trip,loot.win);
+      c.wood=amt(c.wood+timber);c.stone=amt(c.stone+Math.ceil(timber/2));
+      for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+loot.xp);
+      s.dust=amt(s.dust+loot.dust);
+      if(loot.win)s.stock[loot.drop]=amt(s.stock[loot.drop]+1);
+      s.trip=null;s.until=0
+    }else if(op==='star'||op==='wear'||op==='remove'){
+      if(!valid(id)||!(id in s.xp)||(s.until&&s.team.includes(id)))return {err:'locked'};
+      if(op==='star'){
+        const fee=starCost[s.stars[id]];
+        if(!fee||fee>s.dust)return {err:'dust'};
+        s.dust-=fee;s.stars[id]++
+      }else{
+        const k=cmd.gear;
+        if(!gearOK(k))return {err:'gear'};
+        const j=gear[k].slot,old=s.kit[id][j];
+        if(op==='wear'){
+          if(!s.stock[k]||old===k)return {err:'gear'};
+          s.stock[k]--;s.kit[id][j]=k
+        }else{
+          if(old!==k)return {err:'gear'};
+          s.kit[id][j]=null
+        }
+        if(old!==null)s.stock[old]++
+      }
     }else if(op==='train'){
       if(s.until||!s.team.some(i=>s.xp[i]<9900))return {err:'locked'};
-      s.until=now+duration
+      c.training=40+10*c.levels[4];s.until=now+duration
     }else if(op==='claim'){
-      if(!s.until||now<s.until)return {err:'locked'};
-      for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+50);
+      if(s.trip!==null||!s.until||now<s.until)return {err:'locked'};
+      for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+c.training);
       s.until=0
     }else return {err:'invalid'};
     s.seq++;
-    return {state:s,cost}
+    return {state:s,cost,loot,bounty,challenge}
   }
-  return {heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

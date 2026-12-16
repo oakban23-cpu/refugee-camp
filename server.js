@@ -570,6 +570,17 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
       if(!ok){for(const k of[ip,fk]){const g=ACFAIL.get(k);const v=g&&now-g.t<15*60e3?g:{n:0,t:now};v.n++;v.t=now;ACFAIL.set(k,v)}if(ACFAIL.size>5000)ACFAIL.clear();if(A){const g=ACNF.get(a);const v=g&&now-g.t<15*60e3?g:{n:0,t:now};v.n++;v.t=now;ACNF.set(a,v);if(ACNF.size>5000)ACNF.clear()}return J(401,{err:A?'pin':'none'})}
       ACFAIL.delete(fk);ACNF.delete(a);if(A.lock)return J(403,{err:'lock'});A.l=now;const t=accNewToken(A);accDirty=true;const sv=svRead(a);return J(200,{ok:1,a,t,rev:sv?sv.rev|0:0,g:A.g?1:0})}
     const A=accAuth(a,q.t);if(!A)return J(401,{err:'auth'});
+    if(act==='campRanks'){
+      const start=Commander.monday(Date.now()),rows=[];
+      for(const key of Object.keys(ACCS)){
+        const v=ACCS[key]?.campBest;
+        if(v?.start===start&&!ACCS[key].lock)rows.push({name:v.name,score:v.score,mine:key===a})
+      }
+      rows.sort((x,y)=>y.score-x.score);
+      let rank=0;
+      rows.forEach((r,i)=>{if(!i||rows[i-1].score!==r.score)rank=i+1;r.rank=rank});
+      return J(200,{ok:1,start,top:rows.slice(0,20),mine:rows.find(r=>r.mine)||null})
+    }
     if(act==='claim'){const sid=crypto.randomBytes(9).toString('hex');A.ss=sid;const sv=svRead(a);A.l=now;accDirty=true;return J(200,{ok:1,sid,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0})}
     if(act==='load'){const sv=svRead(a);A.l=now;accDirty=true;return J(200,{ok:1,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0,g:A.g?1:0,np:A.np?1:0})}
     if(act==='save'){const d=q.data;if(!d||typeof d!=='object'||!d.chars||typeof d.chars!=='object')return J(400,{err:'data'});
@@ -591,15 +602,23 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
         const c=d.chars[slot];
         if(!c||typeof c!=='object'||Array.isArray(c)||!Number.isSafeInteger(c.gold)||c.gold<0)return J(400,{err:'data'});
         const max=A.exp?.[slot]?.g;
-        result=Commander.apply(c.hq,q.order,Number.isFinite(max)?Math.min(max,c.gold):c.gold,now);
+        result=Commander.apply(c.hq,q.order,Number.isFinite(max)?Math.min(max,c.gold):c.gold,now,()=>crypto.randomInt(1000000)/1000000);
         if(result.err)return J(422,{err:result.err,state:Commander.clean(c.hq),now});
         c.hq=result.state;
-        c.gold-=result.cost
+        c.gold-=result.cost;
+        if(result.bounty)c.gold=Math.min(999999999,c.gold+result.bounty.gold);
+        if(result.loot)Commander.credit(c,result.loot)
       }
       const o={rev:cur+1,at:now,data:d},js=JSON.stringify(o);if(js.length>SVMAX)return J(413,{err:'size'});
       try{accInspect(a,A,sv,d,now)}catch(e){console.error('inspect',e.message)}
       const f=svPath(a);try{if(sv&&(!fs.existsSync(f+'.bak')||now-fs.statSync(f+'.bak').mtimeMs>30*60e3))fs.copyFileSync(f,f+'.bak')}catch(e){}
-      savingAccounts.add(a);const tmp=f+'.tmp';fs.writeFile(tmp,js,e=>{if(e){savingAccounts.delete(a);return J(500,{err:'disk'})}fs.rename(tmp,f,e2=>{savingAccounts.delete(a);if(e2)return J(500,{err:'disk'});A.l=now;A.sz=js.length;const s=svSum(d);A.n=s.n;A.lv=s.l;accDirty=true;J(200,{ok:1,rev:o.rev,result,now})})});return}
+      savingAccounts.add(a);const tmp=f+'.tmp';fs.writeFile(tmp,js,e=>{if(e){savingAccounts.delete(a);return J(500,{err:'disk'})}fs.rename(tmp,f,e2=>{savingAccounts.delete(a);if(e2)return J(500,{err:'disk'});A.l=now;A.sz=js.length;const s=svSum(d);A.n=s.n;A.lv=s.l;
+        if(result?.challenge){
+          const {start,score}=result.challenge;
+          if(!A.campBest||A.campBest.start!==start||A.campBest.score<score)
+            A.campBest={start,score,name:String(d.chars[q.order.slot].nm||'ผู้บัญชาการ').slice(0,24)}
+        }
+        accDirty=true;J(200,{ok:1,rev:o.rev,result,now})})});return}
     if(act==='setpin'){if(!A.np)return J(403,{err:'haspin'});if(!accPinOk(q.pin))return J(400,{err:'pin'});if(!accHashSlot())return J(429,{err:'busy',wait:2});A.s=crypto.randomBytes(12).toString('hex');A.h=accHash(q.pin,A.s);delete A.np;accDirty=true;return J(200,{ok:1})}
     if(act==='delete'){if(String(q.confirm||'').toLowerCase().trim()!==a)return J(400,{err:'confirm'});if(!gRate(ip))return J(429,{err:'busy',wait:60});
       const done=()=>{if(!ACCS[a])return J(404,{err:'gone'});J(200,accWipe(a,'เจ้าของบัญชี'))};

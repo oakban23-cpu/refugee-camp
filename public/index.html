@@ -694,6 +694,73 @@ body #ov[data-k="story"] .pn.journal .jr-tabs{display:grid!important;grid-templa
 #hq .hqteam>div{background:radial-gradient(ellipse at center,#394965,#101b2e)}
 #hq .hqrow button{max-width:50%}
 </style>
+<style>
+#hq nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#hq nav button{font-size:13px!important}
+#hq section.exList{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+#hq .exHead,#hq .exTravel,#hq .exHero,#hq .exParty{display:flex;gap:10px;align-items:center}
+#hq .exArt{width:70px;height:74px;background-size:150% auto;background-position:50% 30%;border-radius:8px;border:1px solid #bf9c65;flex:none}
+#hq .exHead b{color:var(--t)}
+#hq .exLoot,#hq .exNote{font-size:13px;margin:7px 0;color:#dbdfed}
+#hq .exResult,#hq .exTravel,#hq .exEntry,#hq .exHero{background:linear-gradient(120deg,#264451,#132032);border:1px solid #738b90;border-radius:12px;padding:10px;margin:5px 0}
+#hq .exResult{line-height:1.8;color:#ffe0a1}
+#hq .exResult button,#hq .exKit{margin:8px 0!important}
+#hq .exTravel .exArt{width:26%;height:118px;background-size:cover;background-position:50% 33%}
+#hq .exParty{gap:0}
+#hq #exTrail{position:static;display:block;width:100%;height:auto;border-radius:12px;border:1px solid #c4a572;margin:12px 0 5px;z-index:auto}
+#hq .exParty img{width:19%;max-width:63px}
+#hq progress{width:100%;accent-color:#65d5b7;height:14px}
+#hq select{border:1px solid #b9995e;background:#1d293b;color:#ffe4ac;padding:9px;border-radius:8px;font:inherit;max-width:72%}
+#hq .exHero img{width:29%;max-width:105px}
+#hq .exStars{letter-spacing:2px;color:#ffd36a}
+#hq .exPiece{margin-top:8px;border-top:1px solid #ffffff27;padding-top:6px}
+#hq .exKit small{margin:4px 0}
+#hq .exKit article{font-size:13px}
+#hq .exLink{margin-top:6px!important}
+#hqOpen.exReady:after{content:'!';position:absolute;right:3px;top:2px;background:#c44336;color:white;border-radius:50%;width:17px}
+@media(max-width:560px){#hq section.exList{grid-template-columns:1fr}#hq nav button{font-size:11px!important;padding:4px 1px!important}#hq .exTravel .exArt{background-size:160% auto;height:92px}}
+</style>
+<style>
+#hq nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+#hq nav button{min-height:35px;padding:5px!important;font-size:13px!important}
+#hq .gdStage{background:radial-gradient(ellipse at 50% 75%,#345048,#152636 72%);border:1px solid #9c8661;border-radius:12px;padding:7px}
+#hq .gdRank{display:grid;grid-template-columns:36px repeat(3,minmax(0,1fr));align-items:center;gap:5px;margin:5px 0}
+#hq .gdTitle{text-align:center;font-weight:bold;color:#f7cb7c;margin:5px}
+#hq .gdSlot,#hq .gdBench button{position:relative;padding:1px!important;min-height:72px;background:linear-gradient(135deg,#132333b3,#13203190)!important;border:1px dashed #b7bcab88!important}
+#hq .gdSlot img,#hq .gdBench img{height:56px;pointer-events:none}
+#hq .gdSlot em{position:absolute;right:3px;top:2px;color:#a1ffcd;font-size:10px;background:#112539de;border-radius:5px}
+#hq .gdAway img{opacity:.36}
+#hq button.gdPick{border:2px solid #ffdc83!important;background:#785226!important}
+#hq .gdTools,#hq .gdStrip,#hq .gdBench,#hq .gdBars{display:flex;gap:4px;margin:7px 0}
+#hq .gdBench{overflow:auto;padding-bottom:4px;scrollbar-width:thin}
+#hq .gdBench button{flex:0 0 79px}
+#hq .gdTools button{font-size:13px!important}
+#hq .gdBars label{flex:1;color:#ffdfa7;font-size:12px}
+#hq .gdBars progress{display:block;accent-color:#ffc478}
+#hq #gdGateBar{accent-color:#7be1ac}
+#hq #gdArena{position:static;display:block;z-index:auto;border-radius:9px;width:100%;height:auto;aspect-ratio:420/320}
+#hq #gdHit{text-align:center;min-height:24px;color:#ffe7b8}
+#hq .gdStrip button{padding:2px!important;font-size:12px!important;min-height:32px}
+#hq #gdFinish[hidden]{display:none}
+#hq .gdTitle+div.hqrow{border-top:1px solid #ffffff20}
+#hq .gdRank .gdSlot small,#hq .gdBench small{font-size:11px}
+#hq .gdStage [data-action=gSlot]:hover{border-color:#efca79!important}
+</style>
+<style>
+#hq nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+#hq nav button{font-size:clamp(11px,3vw,13px)!important;padding:4px 0!important}
+#hq .vMap{position:relative;width:100%;aspect-ratio:520/372;isolation:isolate;border:1px solid #a0834a;border-radius:12px;overflow:hidden}
+#hq .vMap button.vSite{position:absolute;transform:translate(-50%,-75%);width:30%;height:21%;padding:0!important;border:none!important;background:transparent!important;display:flex;align-items:end;justify-content:center;min-height:0;box-shadow:none!important}
+#hq .vMap button.vSite span{font-size:clamp(10px,2.8vw,13px);border:1px solid #c6a36b;border-radius:7px;background:#101a2bee;line-height:1.6;padding:1px 5px;color:#ffedcc;white-space:nowrap}
+#hq .vMap button.on span{color:#351e0d;background:linear-gradient(#ffebbc,#e5b559);box-shadow:0 0 12px #ffd16f99}
+#hq .vBox{border:1px solid #a38b5c8c;padding:10px 12px;margin:10px 0;border-radius:12px;background:linear-gradient(120deg,#25344d,#152237)}
+#hq .vBill{color:#ffdc95;font-size:13px;margin:6px 0}
+#hq .vGain{font-size:13px;color:#a2efd0}
+#hq .vRank{display:grid;grid-template-columns:35px 1fr auto;gap:5px;align-items:center;border-top:1px solid #ffffff20;padding:7px;overflow-wrap:anywhere}
+#hq .vRank.own{color:#95f9d4;background:#53957930}
+#hq #hqScores{margin-top:9px}
+#hq #hqGiant{position:static;z-index:auto;width:29%;max-width:120px;height:auto;border-radius:12px;border:1px solid #ac935a}
+</style>
 </head>
 <body>
 <div id="ttl"><div class="bgb"></div><div class="fr"><div class="bg"></div><div class="sh"></div><div class="emb"></div>
@@ -39649,9 +39716,9 @@ if(Math.random()<(B.lg||0))drops.push({x,y:y+26,k:'e',L:B.L,rm:4,t:60});
 dn.push({x,y:y-30,v:'บอสล้มแล้ว!',t:2});
 if(Math.random()<.06)petGive(4);try{vpBossDrop(mv)}catch(e){}try{rbShardDrop(mv)}catch(e){}
 }
-function gainXP(x,y,v){
-if(!me.cls||me.down>0||(me.lv>=LMAX&&astOf().n>=AMAX)||Math.hypot(me.x-x,me.y-y)>380)return;
-v=Math.round(v*nvXp()*(1+petV('xp'))*ptXpMul()*(1+cmpM('xp')+fdM('xp'))*(me.rb?1.1:1));
+function gainXP(x,y,v,campShare=false){
+if(!me.cls||(!campShare&&me.down>0)||(me.lv>=LMAX&&astOf().n>=AMAX)||Math.hypot(me.x-x,me.y-y)>380)return;
+if(!campShare)v=Math.round(v*nvXp()*(1+petV('xp'))*ptXpMul()*(1+cmpM('xp')+fdM('xp'))*(me.rb?1.1:1));
 if(me.lv>=LMAX){dn.push({x:me.x,y:me.y-40,v:'+'+v+' ★',t:.8});astGain(v);return}
 me.xp+=v;dn.push({x:me.x,y:me.y-40,v:'+'+v+' XP',t:.8});
 while(me.lv<LMAX&&me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;try{rbLv()}catch(e){}if(me.lv>=LMAX)me.xp=0;me.mh=maxHp();me.hp=me.mh;me.mm=maxMp();me.mp=me.mm;
@@ -40302,17 +40369,199 @@ const Commander = (()=>{
   const roles=[[0,1,2,3,4,5,6,7],[8,2,4,3,0,5,6],[7,1,2,3,4,5],[0,7,8,3],[1,4,5],[0,2]];
   const heroes=names.flatMap((s,r)=>s.split(' ').map((name,i)=>({name,r,job:roles[r][i],price:[30,100,350,1200,4500,12000][r]})));
   const valid=i=>Number.isInteger(i)&&i>=0&&i<heroes.length;
+  // Rates are fixed at departure because deployed members cannot change equipment.
+  const routes=[
+    ['ป่าเรืองแสง','wtr',15,300,80,100,2,'hp',2],
+    ['เหมืองแมงป่อง','sco',30,740,165,190,3,'s1',2],
+    ['ล่าหมาป่าสายฟ้า','wwf',60,1200,360,360,5,'hp',6],
+    ['สุสานใต้พิภพ','mum',180,1950,940,880,9,'s1',5],
+    ['ผู้พิทักษ์วิหาร','anu',360,2900,2080,1650,15,'s2',2],
+    ['รอยแยกต้องห้าม','shd',720,4400,4600,3100,26,'s2',4]
+  ].map(([name,art,min,target,gold,xp,dust,item,count])=>({name,art,min,target,gold,xp,dust,item,count}));
+  const slots=['อาวุธ','เกราะ','หมวก','รองเท้า','แหวน','สร้อย'];
+  const gear=Array.from({length:18},(_,i)=>{
+    const tier=Math.floor(i/6),slot=i%6;
+    const [hp,atk,def]=[[0,17,0],[120,0,12],[80,0,10],[60,6,5],[0,10,4],[100,9,0]][slot].map(x=>x*(tier+1));
+    return {tier,slot,hp,atk,def,name:slots[slot]+['ผู้บุกเบิก','อัศวิน','ดารา'][tier]}
+  });
+  const starCost=[0,2,6,12,24,48];
+  const routeOK=k=>Number.isInteger(k)&&k>=0&&k<routes.length;
+  const gearOK=k=>Number.isInteger(k)&&k>=0&&k<gear.length;
+  const amt=(n,max=999999)=>Number.isSafeInteger(n)?Math.min(max,Math.max(0,n)):0;
+  const buildings=['ศาลากลาง','โรงเตี๊ยม','บ้านพักฮีโร่','โรงพยาบาล','สนามฝึก','โรงตีเหล็ก','กำแพง','หอคอยเวท','ฟาร์ม','คลังเสบียง'];
+  const defaults=[1,1,0,0,1,0,0,0,0,0];
+  const hour=3600000,week=168*hour;
+  // Monday 00:00 in Bangkok.
+  const monday=now=>Math.floor((now+79*hour)/week)*week-79*hour;
+  const giants=[['ราชันลาวา',0,32],['อสูรเหมันต์',1,42],['เจ้าสุสาน',2,22]];
+  const giantAt=start=>giants[Math.abs(Math.floor(start/week))%giants.length];
+  function campData(c){
+    const levels=defaults.map((x,i)=>Math.max(x,amt(c?.levels?.[i],5)));
+    for(let i=1;i<levels.length;i++)levels[i]=Math.min(levels[i],levels[0]);
+    return {levels,wood:amt(c?.wood??24),stone:amt(c?.stone??12),farmAt:amt(c?.farmAt,Number.MAX_SAFE_INTEGER),
+      reserve:amt(c?.reserve,8+levels[9]*6),training:amt(c?.training,90)||50,boost:amt(c?.boost,15)}
+  }
+  const capacity=c=>8+6*c.levels[9];
+  function accrue(c,now){
+    if(!c.levels[8])return;
+    if(!c.farmAt)c.farmAt=now;
+    const ticks=Math.max(0,Math.floor((now-c.farmAt)/hour));
+    c.farmAt+=ticks*hour;
+    c.reserve=Math.min(capacity(c),c.reserve+ticks*c.levels[8])
+  }
+  function price(c,i){
+    const n=c.levels[i]+1,f=i===0?2:1;
+    return {gold:50*n*n*f,wood:6*n*f,stone:3*n*f}
+  }
+  const supplies=(id,win)=>[3,5,8,15,24,36][id]*(win?2:1);
+  const fort=c=>[c.levels[6],c.levels[7],c.levels[3]];
+  function contest(v){
+    return {start:amt(v?.start,Number.MAX_SAFE_INTEGER),tries:amt(v?.tries,3),best:amt(v?.best,10000000),
+      last:v?.last?guardClean({logs:[v.last]},{}).logs[0]||null:null}
+  }
+  const weekPrize=score=>score?Math.min(30,1+Math.floor(score/4000)):0;
+  function chance(s,id){
+    if(!s.team.length)return 0;
+    const power=s.team.reduce((n,i)=>n+stats(s,i).power,0);
+    return Math.min(100,Math.floor(100*power/routes[id].target)+(s.trip===null?s.camp.levels[2]*3:s.camp.boost))
+  }
+  function reward(id,win,drop,bonus){
+    const r=routes[id],share=n=>win?n:Math.floor(n/4);
+    const xp=share(r.xp);
+    return {id,win,drop:win?drop:null,bonus:win&&bonus,gold:share(r.gold),xp,player:Math.floor(xp/5),
+      dust:win?r.dust+(bonus?2:0):1,item:r.item,count:win?r.count:0}
+  }
+  function roll(s,random){
+    const id=s.trip,win=random()<chance(s,id)/100;
+    const rare=random()*100,scout=s.team.some(i=>heroes[i].job===6);
+    const tier=rare<[0,0,2,6,14,25][id]?2:rare<[6,12,20,40,65,85][id]?1:0;
+    return reward(id,win,6*tier+Math.floor(random()*6),random()<(scout?.3:.1))
+  }
+  // The account save includes the character rewards and the completed order together.
+  function credit(c,r,addXP){
+    c.gold=Math.min(999999999,amt(c.gold,999999999)+r.gold);
+    if(!c.inv||typeof c.inv!=='object'||Array.isArray(c.inv))c.inv={};
+    c.inv[r.item]=Math.min(999,amt(c.inv[r.item],999)+r.count);
+    if(addXP){addXP(r.player);return}
+    c.lv=Math.max(1,amt(c.lv,99));
+    if(c.lv===99){
+      if(!c.ast||typeof c.ast!=='object'||Array.isArray(c.ast))c.ast={};
+      const a=c.ast;
+      a.n=amt(a.n,200);a.x=amt(a.x,2000000)+r.player;
+      while(a.n<200&&a.x>=Math.round(500000*(1+a.n*.01))){a.x-=Math.round(500000*(1+a.n*.01));a.n++}
+      if(a.n===200)a.x=0;
+      return
+    }
+    c.xp=amt(c.xp,10000000)+r.player;
+    while(c.lv<99&&c.xp>=playerNeed(c.lv)){c.xp-=playerNeed(c.lv);c.lv++}
+    if(c.lv===99)c.xp=0
+  }
+  const playerNeed=lv=>Math.round((lv<30?50+lv*40+(lv>19?(lv-19)*(lv-19)*60:0):7210+(lv-29)*1000+(lv-29)*(lv-29)*15)*(lv>=60?1+(Math.min(lv,75)-59)*.15+Math.max(0,lv-75)*.05:1));
+  const waves=['กูลป่า','ฝูงค้างคาวพิษ','ภูตหิมะ','ฝูงอิมป์เพลิง','ราชันยักษ์ไม้','กองทัพโครงกระดูก','อัศวินกระดูก','วิญญาณหลอน','โกเลมน้ำแข็ง','เจ้าแห่งลาวา'];
+  const notifyLead=15*60000;
+  const nine=fn=>Array.from({length:9},(_,j)=>fn(j));
+  const position=j=>Number.isInteger(j)&&j>=0&&j<9;
+  const away=(s,i)=>!!s.until&&s.team.includes(i);
+  const preferred=i=>[0,0,2,2,2,1,1,1,1][heroes[i].job];
+  function formation(ids,xp){
+    const taken=new Set();
+    return nine(j=>{
+      const i=ids?.[j];
+      if(!valid(i)||!(i in xp)||taken.has(i))return null;
+      taken.add(i);return i
+    })
+  }
+  function guardClean(v,xp){
+    const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
+      at:amt(b.at,Number.MAX_SAFE_INTEGER),help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
+      ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
+      units:nine(j=>{
+        const u=b.units[j];
+        return valid(u?.i)?{i:u.i,p:amt(u.p,99999),style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
+      })
+    })):[];
+    return {grid:formation(v?.grid,xp),next:amt(v?.next,Number.MAX_SAFE_INTEGER),logs,
+      pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
+  }
+  function muster(s,at,help=0){
+    return {at,help,fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i)?null:{i,p:stats(s,i).power,style:s.kit[i].slice()})}
+  }
+  // A report holds only the deployed units as they were when the wave started.
+  // Each lane takes its own hits, then overflow passes through the common wall to the gate.
+  function siege(b){
+    const lanes=[0,0,0],steps=[];
+    const [wallLv,tower,clinic]=b.fort||[0,0,0],wallMax=1200+wallLv*200;
+    let wall=wallMax,gate=1000,repair=clinic*12,score=0;
+    b.units.forEach((u,j)=>{
+      if(!u)return;
+      const job=heroes[u.i].job,p=u.p*(preferred(u.i)===Math.floor(j/3)?1.25:1);
+      lanes[j%3]+=p;
+      if(job===7||job===4)repair+=Math.round(p*.04)
+    });
+    const total=lanes.reduce((n,x)=>n+x,0);
+    for(let n=1;n<=10&&gate>0;n++){
+      const boss=!!b.week||n%5===0,base=b.week?400+200*n+25*n*n:[140,220,320,440,615,610,760,930,1140,1540][n-1];
+      const before=[wall,gate],skill=b.help&&n%5===0?b.help:0;
+      const strikes=lanes.map((p,j)=>{
+        const focus=b.week?giantAt(b.week)[1]:1;
+        const target=Math.round(base*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
+        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0));
+        score+=Math.min(target,attack);
+        const leak=Math.max(0,target-attack);
+        const damage=Math.ceil(leak*.39*(skill===2?.25:1));
+        return {target,attack,damage}
+      });
+      const damage=strikes.reduce((n,l)=>n+l.damage,0);
+      gate=Math.max(0,gate-Math.max(0,damage-wall));
+      wall=Math.max(0,wall-damage);
+      const heal=gate>0?Math.min(wallMax-wall,repair,100+clinic*12):0;
+      wall+=heal;
+      steps.push({n,boss,before,wall,gate,strikes,heal,damage,skill})
+    }
+    const win=gate>0,cleared=steps.length-(win?0:1);
+    return {steps,win,cleared,wallMax,score:score+gate+wall,gold:total?cleared*30+(win?200:0):0,dust:total?Math.floor(cleared/3)+(win?3:0):0}
+  }
+  function resolveRaid(s,at,help){
+    const d=s.guard,b=muster(s,at,help),r=siege(b);
+    d.logs.unshift(b);d.logs.length=Math.min(4,d.logs.length);
+    if(d.pending<4&&(r.gold||r.dust)){
+      d.gold+=r.gold;d.dust+=r.dust;d.pending++
+    }
+  }
+  // Lazy offline resolution always runs BEFORE any changes to the lineup or stats.
+  function settle(s,now){
+    accrue(s.camp,now);
+    const start=monday(now);
+    if(start>s.contest.start)s.contest={start,tries:0,best:0,last:null};
+    const d=s.guard;
+    if(!d.next||now<d.next)return;
+    const count=1+Math.floor((now-d.next)/round);
+    d.next+=count*round;
+    for(let n=Math.min(4,count);n>0;n--)resolveRaid(s,d.next-n*round,0)
+  }
   function clean(v){
     const xp={};
     heroes.forEach((_,i)=>{if(Number.isInteger(v?.xp?.[i]))xp[i]=Math.max(0,Math.min(9900,v.xp[i]))});
     const team=Array.isArray(v?.team)?[...new Set(v.team.filter(i=>valid(i)&&i in xp))].slice(0,5):[];
-    return {xp,team,until:team.length&&Number.isSafeInteger(v?.until)&&v.until>0?v.until:0,seq:Number.isSafeInteger(v?.seq)?v.seq:0}
+    const until=team.length?amt(v?.until,Number.MAX_SAFE_INTEGER):0;
+    const stars={},kit={};
+    for(const i in xp){
+      stars[i]=amt(v?.stars?.[i],6)||1;
+      kit[i]=slots.map((_,j)=>{
+        const k=v?.kit?.[i]?.[j];
+        return gearOK(k)&&gear[k].slot===j?k:null
+      })
+    }
+    const last=v?.last;
+    return {xp,team,until,camp:campData(v?.camp),contest:contest(v?.contest),guard:guardClean(v?.guard,xp),seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
+      stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip:until&&routeOK(v?.trip)?v.trip:null,
+      last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus):null}
   }
-  function offers(period){
+  function offers(period,level=1){
     let seed=(period^0x345fce)>>>0;
     function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
     const ids=[];
-    for(let i=0;i<5;i++){
+    for(let i=0;i<4+level;i++){
       const pool=heroes.map((_,j)=>j).filter(j=>!ids.includes(j));
       const w=pool.map(j=>[400,300,180,90,25,5][heroes[j].r]/pool.filter(k=>heroes[k].r===heroes[j].r).length);
       let x=rand()*w.reduce((a,b)=>a+b);
@@ -40322,62 +40571,159 @@ const Commander = (()=>{
   }
   const level=(s,i)=>1+Math.floor((s.xp[i]||0)/100);
   function stats(s,i){
-    const {r,job}=heroes[i], scale=1+r*.22+(level(s,i)-1)*.08;
-    const hp=Math.round((900+[600,350,50,0,150,100,180,400,230][job])*scale);
-    const atk=Math.round((80+[0,25,36,45,7,50,17,10,23][job])*scale);
-    const def=Math.round((42+[65,28,8,0,12,5,15,40,16][job])*scale);
+    const {r,job}=heroes[i], scale=1+r*.22+(level(s,i)-1)*.08+((s.stars?.[i]||1)-1)*.25;
+    const plus=k=>(s.kit?.[i]||[]).reduce((n,j)=>n+(gear[j]?.[k]||0),0);
+    const hp=Math.round((900+[600,350,50,0,150,100,180,400,230][job])*scale)+plus('hp');
+    const atk=Math.round((80+[0,25,36,45,7,50,17,10,23][job])*scale)+plus('atk');
+    const def=Math.round((42+[65,28,8,0,12,5,15,40,16][job])*scale)+plus('def');
     return {hp,atk,def,power:Math.round(hp/10+atk*2+def)}
   }
-  function apply(state,cmd,gold,now){
+  function apply(state,cmd,gold,now,random=Math.random){
     const s=clean(state),{id,op,seq,period}=cmd;
-    let cost=0;
+    let cost=0,loot=null,bounty=null;
     if(seq!==s.seq)return {err:'stale'};
-    if(op==='hire'){
-      if(period!==Math.floor(now/round)||!offers(period).includes(id))return {err:'expired'};
+    settle(s,now);
+    const c=s.camp;
+    let challenge=null;
+    if(op==='build'){
+      if(!Number.isInteger(id)||id<0||id>=buildings.length)return {err:'invalid'};
+      const current=c.levels[id];
+      if(current!==cmd.level||current>=5||id&&current>=c.levels[0])return {err:'hall'};
+      const bill=price(c,id);
+      if(c.wood<bill.wood||c.stone<bill.stone)return {err:'material'};
+      if(!Number.isFinite(gold)||gold<bill.gold)return {err:'gold'};
+      cost=bill.gold;c.wood-=bill.wood;c.stone-=bill.stone;c.levels[id]++;
+      if(id===8&&!current)c.farmAt=now
+    }else if(op==='harvest'){
+      if(!c.reserve)return {err:'emptyFarm'};
+      if(c.wood+c.reserve*2>999999||c.stone+c.reserve>999999)return {err:'materialCap'};
+      c.wood+=c.reserve*2;c.stone+=c.reserve;c.reserve=0
+    }else if(op==='forge'){
+      const n=c.levels[5];
+      if(!gearOK(id)||id>=12||s.stock[id]<3||n<(id<6?1:3))return {err:'forge'};
+      cost=(id<6?100:300)*(11-n)/10;
+      if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
+      s.stock[id]-=3;s.stock[id+6]++
+    }else if(op==='weekly'){
+      const start=monday(now),w=s.contest;
+      if(cmd.start!==start||w.tries>=3||![1,2].includes(id))return {err:'week'};
+      const fight=muster(s,now,id);
+      if(!fight.units.some(Boolean))return {err:'noTeam'};
+      fight.week=start;
+      const score=siege(fight).score;
+      const dust=Math.max(0,weekPrize(score)-weekPrize(w.best));
+      if(s.dust+dust>999999)return {err:'cap'};
+      s.dust+=dust;fight.prize=dust;w.tries++;w.best=Math.max(score,w.best);w.last=fight;
+      challenge={score,dust,start}
+    }else if(op==='formation'){
+      if(!Array.isArray(cmd.grid)||cmd.grid.length!==9)return {err:'grid'};
+      const grid=formation(cmd.grid,s.xp);
+      if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i)&&s.guard.grid[j]!==i))return {err:'grid'};
+      s.guard.grid=grid
+    }else if(op==='defend'){
+      const d=s.guard;
+      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i)))return {err:'raid'};
+      resolveRaid(s,now,id);d.next=(d.next||now)+round
+    }else if(op==='spoils'){
+      const d=s.guard;
+      if(!d.pending)return {err:'empty'};
+      if(gold+d.gold>999999999||s.dust+d.dust>999999)return {err:'cap'};
+      bounty={gold:d.gold,dust:d.dust};
+      s.dust+=d.dust;d.pending=d.gold=d.dust=0
+    }else if(op==='hire'){
+      if(period!==Math.floor(now/round)||!offers(period,c.levels[1]).includes(id))return {err:'expired'};
       if(id in s.xp)return {err:'duplicate'};
       cost=Object.keys(s.xp).length?heroes[id].price:0;
       if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
-      s.xp[id]=0;
+      s.xp[id]=0;s.stars[id]=1;s.kit[id]=slots.map(()=>null);
       if(!s.until&&s.team.length<5)s.team.push(id)
     }else if(op==='toggle'){
       if(s.until||!valid(id)||!(id in s.xp))return {err:'locked'};
       if(s.team.includes(id))s.team=s.team.filter(j=>j!==id);
       else if(s.team.length<5)s.team.push(id);
       else return {err:'full'}
+    }else if(op==='depart'){
+      if(s.until||!s.team.length||!routeOK(id))return {err:'locked'};
+      c.boost=c.levels[2]*3;s.trip=id;s.until=now+routes[id].min*60000
+    }else if(op==='collect'){
+      if(s.trip===null||now<s.until)return {err:'locked'};
+      loot=s.last=roll(s,random);
+      const timber=supplies(s.trip,loot.win);
+      c.wood=amt(c.wood+timber);c.stone=amt(c.stone+Math.ceil(timber/2));
+      for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+loot.xp);
+      s.dust=amt(s.dust+loot.dust);
+      if(loot.win)s.stock[loot.drop]=amt(s.stock[loot.drop]+1);
+      s.trip=null;s.until=0
+    }else if(op==='star'||op==='wear'||op==='remove'){
+      if(!valid(id)||!(id in s.xp)||(s.until&&s.team.includes(id)))return {err:'locked'};
+      if(op==='star'){
+        const fee=starCost[s.stars[id]];
+        if(!fee||fee>s.dust)return {err:'dust'};
+        s.dust-=fee;s.stars[id]++
+      }else{
+        const k=cmd.gear;
+        if(!gearOK(k))return {err:'gear'};
+        const j=gear[k].slot,old=s.kit[id][j];
+        if(op==='wear'){
+          if(!s.stock[k]||old===k)return {err:'gear'};
+          s.stock[k]--;s.kit[id][j]=k
+        }else{
+          if(old!==k)return {err:'gear'};
+          s.kit[id][j]=null
+        }
+        if(old!==null)s.stock[old]++
+      }
     }else if(op==='train'){
       if(s.until||!s.team.some(i=>s.xp[i]<9900))return {err:'locked'};
-      s.until=now+duration
+      c.training=40+10*c.levels[4];s.until=now+duration
     }else if(op==='claim'){
-      if(!s.until||now<s.until)return {err:'locked'};
-      for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+50);
+      if(s.trip!==null||!s.until||now<s.until)return {err:'locked'};
+      for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+c.training);
       s.until=0
     }else return {err:'invalid'};
     s.seq++;
-    return {state:s,cost}
+    return {state:s,cost,loot,bounty,challenge}
   }
-  return {heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;
 const HeroCamp={tab:0,confirm:null,busy:false,offset:0};
 const hqNow=()=>Date.now()+HeroCamp.offset;
-const hqMsg={expired:'โรงเตี๊ยมเปลี่ยนรายชื่อแล้ว',gold:'ทองไม่พอ',duplicate:'ฮีโร่คนนี้อยู่ในค่ายแล้ว',locked:'ตรวจสอบเวลาและทีมฝึกอีกครั้ง',full:'ทีมเต็มแล้ว กรุณานำสมาชิกออกก่อน',stale:'ปรับข้อมูลตามเซิร์ฟเวอร์แล้ว โปรดลองอีกครั้ง',fast:'รอสักครู่แล้วลองอีกครั้ง',rev:'ข้อมูลเปลี่ยนไป กรุณาเข้าเกมใหม่'};
+const hqMsg={hall:'ตรวจสอบระดับอาคารกับศาลากลาง',material:'ไม้หรือหินไม่พอ',materialCap:'ทรัพยากรเต็มแล้ว',emptyFarm:'ยังไม่มีผลผลิต',forge:'ตรวจระดับโรงตีเหล็กและของในคลัง',week:'หมดสิทธิ์หรือเข้าสัปดาห์ใหม่แล้ว',noTeam:'บันทึกกองป้องกันที่พร้อมรบก่อน',grid:'ตรวจสอบตำแหน่งฮีโร่อีกครั้ง',raid:'ยังไม่ถึงเวลา หรือไม่มีฮีโร่พร้อมรบ',empty:'ไม่มีรางวัลค้างรับ',cap:'ทองหรือเศษดาวเต็ม',gear:'ตรวจสอบอุปกรณ์ในคลังอีกครั้ง',dust:'เศษดาวไม่พอหรือดาวเต็มแล้ว',expired:'โรงเตี๊ยมเปลี่ยนรายชื่อแล้ว',gold:'ทองไม่พอ',duplicate:'ฮีโร่คนนี้อยู่ในค่ายแล้ว',locked:'ตรวจสอบเวลาและทีมฝึกอีกครั้ง',full:'ทีมเต็มแล้ว กรุณานำสมาชิกออกก่อน',stale:'ปรับข้อมูลตามเซิร์ฟเวอร์แล้ว โปรดลองอีกครั้ง',fast:'รอสักครู่แล้วลองอีกครั้ง',rev:'ข้อมูลเปลี่ยนไป กรุณาเข้าเกมใหม่'};
 function hqActive(){return !ov.hidden&&ov.dataset.k==='commander'&&$('hq')}
 $('hqOpen').onclick=async()=>{
  if(!me.cls||!run)return;
- HeroCamp.tab=0;HeroCamp.confirm=null;ov.hidden=false;ov.scrollTop=0;ov.dataset.k='commander';hqView();
+ Object.assign(HeroCamp,{tab:0,site:0,confirm:null,draft:null,picked:null,film:null});ov.hidden=false;ov.scrollTop=0;ov.dataset.k='commander';hqView();
  if(ACC&&srvAcc())try{
   const r=await accApi('clock',{});
   if(Number.isFinite(r.now)){HeroCamp.offset=r.now-Date.now();hqTick()}
  }catch{}
 };
+function hqStage(next,now){
+ if(!next)return 0;
+ const count=Math.max(0,Math.floor((now-next)/Commander.round)+1);
+ return count*2+(next+count*Commander.round-now<=Commander.notifyLead?1:0)
+}
 function hqTick(){
+ const ready=me.cls&&me.hq?.until&&me.hq.until<=hqNow();
+ const guard=me.cls&&me.hq?.guard,next=guard?.next;
+ const imminent=next&&hqNow()>=next-Commander.notifyLead;
+ $('hqOpen').classList.toggle('exReady',!!(ready||imminent||guard?.pending));
+ if(imminent&&hqNow()<next&&HeroCamp.warn!==next){
+  HeroCamp.warn=next;sfx('gate');
+  if(ov.hidden&&run)banner={s:'⚑ ค่ายใกล้ถูกบุก · เปิดค่ายของฉันเพื่อร่วมรบ',t:4}
+ }
  if(!hqActive())return;
  const now=hqNow(),s=me.hq;
  if(!s||HeroCamp.busy)return;
+ if(HeroCamp.film)return;
+ if((HeroCamp.tab===6&&HeroCamp.farmTick&&now>=HeroCamp.farmTick)||(HeroCamp.tab===7&&HeroCamp.viewWeek!==Commander.monday(now))){HeroCamp.confirm=null;hqView();return}
+ if(next&&HeroCamp.guardStage!==hqStage(next,now)){hqView();return}
  if(HeroCamp.period!==Math.floor(now/Commander.round)||HeroCamp.ready!==!!(s.until&&s.until<=now)){HeroCamp.confirm=null;hqView();return}
+ if($('exBar'))$('exBar').value=Math.max(0,$('exBar').max-s.until+now);
  for(const e of $('hq').querySelectorAll('[data-time]')){
   const v=Math.max(0,Math.ceil((+e.dataset.time-now)/1000));
-  e.textContent=[Math.floor(v/3600),Math.floor(v/60)%60,v%60].map(x=>String(x).padStart(2,'0')).join(':')
+  e.textContent=(v>=86400?Math.floor(v/86400)+' วัน ':'')+[Math.floor(v/3600)%24,Math.floor(v/60)%60,v%60].map(x=>String(x).padStart(2,'0')).join(':')
  }
 }
 setInterval(hqTick,1000);
@@ -40385,8 +40731,13 @@ async function hqOrder(op,id){
  if(HeroCamp.busy||!hqActive())return;
  if(ASES.kick||['off','wait'].includes(saveMode))return hqView('กรุณาเปิดระบบบันทึกเกมก่อน');
  const slot=me.slot||me.cls,order={slot,op,id,seq:me.hq.seq,period:HeroCamp.period};
+ if(op==='build')order.level=me.hq.camp.levels[id];
+ if(op==='weekly')order.start=HeroCamp.week;
+ if(op==='formation')order.grid=HeroCamp.draft;
+ if(op==='defend')order.expected=HeroCamp.next;
+ if(op==='wear'||op==='remove'){order.gear=id;order.id=HeroCamp.hero}
  if(inflight)return hqView(hqMsg.fast);
- let result=Commander.apply(me.hq,order,me.gold,hqNow());
+ let result=ACC&&srvAcc()&&op==='collect'?{}:Commander.apply(me.hq,order,me.gold,hqNow());
  HeroCamp.confirm=null;
  if(result.err)return hqView(hqMsg[result.err]);
  HeroCamp.busy=true;hqView('กำลังบันทึก…');
@@ -40417,32 +40768,52 @@ async function hqOrder(op,id){
    }finally{accBusy=false}
   }
   const old=me.hq;
+  const backup=result.loot&&!ACC?structuredClone(snap()):null;
   me.hq=result.state;me.gold-=result.cost;
+  if(result.bounty)me.gold=Math.min(GMAX,me.gold+result.bounty.gold);
+  if(op==='weekly'){HeroCamp.film=me.hq.contest.last;HeroCamp.practice=false;HeroCamp.tab=7;ov.scrollTop=0;sfx('gate')}
+  if(op==='build'||op==='forge'||op==='harvest')sfx('up');
+  if(op==='formation'){HeroCamp.draft=null;HeroCamp.picked=null}
+  if(op==='defend'){HeroCamp.film=me.hq.guard.logs[0];HeroCamp.practice=false;HeroCamp.tab=5;ov.scrollTop=0;sfx('gate')}
+  if(result.loot){
+   Commander.credit(me,result.loot,v=>gainXP(me.x,me.y,v,true));
+   HeroCamp.tab=3;ov.scrollTop=0
+  }
   await writeSave();
-  if(saveMode==='off'&&!ACC){me.hq=old;me.gold+=result.cost;throw Error('disk')}
+  if(saveMode==='off'&&!ACC){if(backup)Object.assign(me,backup);else{me.hq=old;me.gold+=result.cost-(result.bounty?.gold||0);HeroCamp.film=null}throw Error('disk')}
   msg=op==='hire'?Commander.heroes[id].name+' เข้าร่วมค่ายแล้ว':op==='train'?'เริ่มฝึกแล้ว ออกจากเกมได้':op==='claim'?'รับ EXP ฝึกซ้อมแล้ว':'จัดทีมเรียบร้อย';
+  msg=({build:'พัฒนาอาคารแล้ว',harvest:'เก็บไม้และหินแล้ว',forge:'หลอมอุปกรณ์สำเร็จ',weekly:'ศึกประจำสัปดาห์',formation:'บันทึกแนวป้องกันแล้ว',defend:'ศึกป้องกันค่าย',spoils:'รับรางวัลป้องกันค่ายแล้ว',star:'อัปดาวสำเร็จ',wear:'สวมใส่แล้ว',remove:'คืนอุปกรณ์เข้าคลังแล้ว',collect:'รับรางวัลแล้ว',depart:'ออกเดินทางแล้ว ออกจากเกมได้'})[op]||msg;
+  if(op==='depart'){HeroCamp.tab=3;ov.scrollTop=0}
   bars()
  }catch(e){msg=hqMsg[e.message]||'บันทึกไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและเข้าเกมใหม่'}
  finally{HeroCamp.busy=false;if(hqActive())hqView(msg)}
 }
-function hqPortrait(i){
+function hqLook(i,style){
  const h=Commander.heroes[i],cls=['melee','melee','archer','mage','sup','assn','archer','melee','sup'][h.job];
- const item=k=>({r:(i+k)%6,u:h.r>=4?8:0});
+ const kit=Array.isArray(style)?style:me.hq.kit[i]||[],branch=h.r?i%2+1:0;
+ function piece(slot,n){
+  const a=Commander.gear[kit[slot]];
+  return a?{r:[2,4,6][a.tier],u:a.tier*5}:n?{r:(i+n)%6,u:h.r>=4?8:0}:null
+ }
+ const gear={w:piece(0,1),a:piece(1,2),h:piece(2,i%4?3:0),b:piece(3,4)};
+ return {cls,gear,branch,reborn:h.r>=4?branch:0}
+}
+function hqPortrait(i){
+ const key=(me.hq.kit[i]||[]).slice(0,4).join('.');
  if(!HeroCamp.icons)HeroCamp.icons={};
- if(!HeroCamp.icons[i]){
-  const gear={w:item(1),a:item(2),h:i%4?item(3):null,b:item(4)};
+ if(HeroCamp.icons[i]?.key!==key){
+  const {cls,gear,branch,reborn}=hqLook(i);
   const cv=document.createElement('canvas'),old=g,rb=DC3;
   cv.width=152;cv.height=180;
   try{
    g=cv.getContext('2d');g.setTransform(2.9,0,0,2.9,73,123);
    cpShadow(0,15,11);
-   const branch=h.r?i%2+1:0;
-   DC3=h.r>=4?branch:0;
+   DC3=reborn;
    drawChar(0,0,cls,1,0,lkc(gear.h),1.2,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,0,gear)
   }finally{g=old;DC3=rb}
-  HeroCamp.icons[i]=cv.toDataURL()
+  HeroCamp.icons[i]={key,src:cv.toDataURL()}
  }
- const src=HeroCamp.icons[i];
+ const src=HeroCamp.icons[i].src;
  return '<img alt="" src="'+src+'" style="filter:hue-rotate('+(i%3*9-9)+'deg)">'
 }
 function hqScene(){
@@ -40469,6 +40840,237 @@ function hqScene(){
   if(hd)for(const x of [0,158,315,480]){cpSpr(g,x===158?'BLOSSOM':'OAK',x,87,73);cpSpr(g,'BUSH_FLOWER',x,99,46)}
  }finally{g=old}
 }
+// Compact expedition vignette. No simulation or rewards depend on animation frames.
+function hqTrail(cv,s){
+ const k=s.trip,R=rng(714+k),hd=cpOk(),bg=document.createElement('canvas');
+ bg.width=cv.width;bg.height=cv.height;
+ const c=bg.getContext('2d');c.scale(2,2);
+ c.fillStyle=hd?cpPat(c,['meadow','mud','grass','cobble','dirt','mud'][k],.45):'#3c5446';
+ c.fillRect(0,0,400,176);
+ const tint=['#12443877','#50290788','#14345c99','#42364caa','#91581d55','#411d61aa'][k];
+ groundWash(c,203,115,244,64,'#c3975da8');
+ if(hd){
+  for(let n=0;n<12;n++){
+   const tree=['OAK','ROCK_BIG','PINE','DEAD_TREE','STANDING_STONE','DEAD_TREE'][k];
+   cpSpr(c,n%4===1?'ROCK_BIG':tree,n*38,42+R()*19,44+R()*21)
+  }
+  cpSpr(c,['NEST_MUSHROOM','NEST_SPIDER','NEST_WOLF','NEST_BONES','NEST_RUIN','NEST_SPIDER'][k],286,61,72);
+  for(let n=0;n<48;n++)cpSpr(c,n%3?'FERN':'ROCKS_SMALL',R()*400,n%2?61+R()*10:168+R()*15,10+R()*25)
+ }
+ c.fillStyle=tint;c.fillRect(0,0,400,176);
+ const shade=c.createLinearGradient(0,0,0,176);shade.addColorStop(0,'#080e22b3');shade.addColorStop(.48,'#0000');shade.addColorStop(1,'#090e255c');
+ c.fillStyle=shade;c.fillRect(0,0,400,176);
+ const chars=s.team.map(hqLook),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let last=-1000;
+ function paint(t){
+  if(!cv.isConnected||!hqActive()||s!==me.hq)return;
+  if(document.hidden||t-last<(LOWQ?125:66)){requestAnimationFrame(paint);return}
+  last=t;
+  const g0=g,an=CHA,rb=DC3,sh=CHS,fx=CHE;
+  try{
+   g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);g.drawImage(bg,0,0,400,176);
+   const T=t/1000,phase=T%3.6,hit=phase>1.8&&phase<2.12;
+   const x=311+Math.cos(T*1.6)*13,y=108+Math.sin(T*2)*3;
+   g.save();g.translate(x,y);g.scale(1.75,1.75);cpShadow(0,14,17);
+   drawMonT(0,0,k%3,T,-1,0,hit?.42:0,[1,2,1,2,3,4][k]);g.restore();
+   chars.forEach(({cls,gear,branch,reborn},j)=>{
+    const cast=(j===Math.floor(T/3.6)%chars.length),u=cast?(phase-1.1)/.7:-1;
+    const px=204-j*37+6*Math.sin(T+j)+(u>0&&u<1?Math.sin(u*Math.PI)*13:0);
+    const py=106+(j%2?19:-7)+3*Math.cos(T+j);
+    g.save();g.translate(px,py);g.scale(1.23,1.23);
+    cpShadow(0,15,13);DC3=reborn;
+    CHA={mv:u>0&&u<1?0:1,fx:1,cast:null,it:0};CHS={h:0,c:0};CHE=null;
+    drawChar(0,0,cls,1,T*7+j,lkc(gear.h),T,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,u>0&&u<1?.18:0,gear);
+    g.restore();
+    if(u>0&&u<1){
+     const X=px+(x-px)*u,Y=py+(y-py)*u-28*Math.sin(u*Math.PI);
+     groundWash(g,X,Y,22,18,'#ffe86ac7');cpE(X,Y,5,4,'#fff5bc')
+    }
+   });
+   if(hit){groundWash(g,x,y,49,43,'#ffcf55ad');g.font='bold 16px sans-serif';g.fillStyle='#fff3c2';g.fillText('−'+Commander.stats(s,s.team[Math.floor(T/3.6)%s.team.length]).atk,x-15,y-32-(phase-1.8)*40)}
+  }finally{g=g0;CHA=an;DC3=rb;CHS=sh;CHE=fx}
+  if(!still)requestAnimationFrame(paint)
+ }
+ paint(performance.now())
+}
+function hqReplay(cv,b){
+ const result=Commander.siege(b),seq=result.steps;
+ const team=b.units.map(u=>u?hqLook(u.i,u.style):null);
+ const old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;
+ const c=old.getContext('2d'),hd=cpOk(),rand=rng(653);
+ c.scale(2,2);c.fillStyle=hd?cpPat(c,'meadow',.46):'#384739';c.fillRect(0,0,420,320);
+ for(const x of [94,210,326]){
+  groundWash(c,x,80,56,180,'#c6996394');
+  for(const y of [156,215,274]){
+   c.fillStyle='#14243866';c.strokeStyle='#e3cf9355';c.lineWidth=1;
+   c.beginPath();c.ellipse(x,y,38,14,0,0,7);c.fill();c.stroke()
+  }
+ }
+ if(hd){
+  for(let j=0;j<18;j++)cpSpr(c,j%4?'PINE':'OAK',j%2?410:10,j*17+22,43+rand()*26);
+  for(let j=0;j<18;j++)cpSpr(c,'ROCKS_SMALL',rand()*420,rand()*90,10+rand()*15);
+  for(const x of [106,314])cpSpr(c,'FENCE_STONE_H',x,317,186);
+  for(const x of [151,269])cpSpr(c,'TORCH_STAND',x,316,22)
+ }
+ const shade=c.createLinearGradient(0,0,0,320);shade.addColorStop(0,'#251722ad');shade.addColorStop(.32,'#0001');shade.addColorStop(1,'#111b3966');
+ c.fillStyle=shade;c.fillRect(0,0,420,320);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let frame=0,progress=0,then=performance.now(),speed=1,paused=false,done=false;
+ const tool=k=>$('hq').querySelector('[data-action="'+k+'"]');
+ function setFrame(j){
+  frame=j;progress=0;done=false;then=performance.now();$('gdFinish').hidden=true;
+  const w=seq[j];
+  $('gdName').textContent=b.week?Commander.giantAt(b.week)[0]:(w.boss?'บอส · ':'')+Commander.waves[j];$('gdCount').textContent='ระลอก '+w.n+' / 10';
+  for(const e of $('hq').querySelectorAll('[data-action=gJump]'))e.classList.toggle('gold',+e.dataset.id===j)
+ }
+ function draw(){
+  const w=seq[frame],p=reduced?1:progress,hit=p>.63;
+  const wall=hit?w.wall:w.before[0],gate=hit?w.gate:w.before[1];
+  $('gdWall').textContent=wall+'/'+result.wallMax;$('gdGate').textContent=gate+'/1000';
+  $('gdWallBar').value=wall;$('gdGateBar').value=gate;
+  $('gdHit').textContent=(w.skill===1?'โจมตีเสริม · ':w.skill===2?'โล่คุ้มค่าย · ':'')+(hit?(w.damage?'ค่ายเสียหาย '+w.damage:'หยุดศัตรูได้ทั้งหมด')+(w.heal?' · ซ่อม +'+w.heal:''):'ศัตรูบุกสามด้าน');
+  const save=g,an=CHA,rb=DC3,sh=CHS,fx=CHE;
+  try{
+   g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);g.drawImage(old,0,0,420,320);
+   const kind=b.week?Commander.giantAt(b.week)[2]:[10,11,40,30,12,20,22,51,42,32][frame],t=frame*2+p*2;
+   for(let lane=0;lane<3;lane++){
+    const x=94+116*lane,y=(b.week?42:26)+Math.min(1,p*2.3)*52;
+    const chief=lane===(b.week?Commander.giantAt(b.week)[1]:1)&&w.boss,st=w.strikes[lane];
+    g.save();g.translate(x,y);const size=chief?2.35:1.6;
+    g.scale(size,size);cpShadow(0,13,13);
+    drawMonT(0,0,b.week&&!chief?0:kind%10,t,lane===2?-1:1,0,p>.54&&p<.64?.4:0,Math.floor(kind/10));g.restore();
+    g.fillStyle='#111322';g.fillRect(x-34,5,68,7);g.fillStyle=chief?'#ff9f38':'#e34c46';
+    g.fillRect(x-33,6,66*(1-Math.min(1,st.attack/st.target)*Math.max(0,Math.min(1,(p-.38)*4))),5);
+    if(hit){
+     g.font='bold 14px sans-serif';g.textAlign='center';g.fillStyle=st.damage?'#ffd1ad':'#bfffe1';
+     g.lineWidth=3;g.strokeStyle='#251b1c';
+     const str=st.damage?'−'+st.damage:'✓';
+     g.strokeText(str,x,34);g.fillText(str,x,34)
+    }
+   }
+   team.forEach((a,j)=>{
+    if(!a)return;
+    const {gear,cls,branch,reborn}=a,x=94+116*(j%3),y=145+59*Math.floor(j/3);
+    const shot=Math.max(0,Math.min(1,(p-.21-j*.012)*3.4));
+    g.save();g.translate(x,y-6*Math.sin(shot*Math.PI));g.scale(1.1,1.1);
+    CHA={mv:0,fx:1,cast:null,it:0};CHS={h:0,c:0};CHE=null;DC3=reborn;
+    drawChar(0,0,cls,1,0,lkc(gear.h),t,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,shot>0&&shot<1?.18:0,gear);g.restore();
+    if(shot>0&&shot<1){
+     const X=x+18*Math.sin(shot*Math.PI),Y=y-(y-70)*shot;
+     groundWash(g,X,Y,16,19,'#ffe3a4c7');cpE(X,Y,3,6,'#fff3c0')
+    }
+   });
+   if(w.skill&&p>.3&&p<.8){
+    g.strokeStyle=w.skill===2?'#8de7ff':'#ffc35b';g.lineWidth=4;g.beginPath();g.arc(210,300,150+p*45,3.6,5.82);g.stroke()
+   }
+   if(hit&&w.damage&&p<.8){g.fillStyle='#ff59352a';g.fillRect(0,0,420,320)}
+  }finally{g=save;CHA=an;DC3=rb;CHS=sh;CHE=fx}
+ }
+ function finish(){
+  done=true;progress=1;draw();$('gdFinish').hidden=false;tool('gPause').textContent='เล่นอีกครั้ง'
+ }
+ function loop(t){
+  if(!cv.isConnected||!hqActive()||HeroCamp.film!==b)return;
+  if(paused||done){then=t;return}
+  if(t-then>=65){
+   progress+=Math.min(350,t-then)*speed/2200;then=t;
+   if(progress>=1){
+    if(frame+1===seq.length){finish();return}
+    setFrame(frame+1)
+   }
+   draw()
+  }
+  HeroCamp.raf=requestAnimationFrame(loop)
+ }
+ function start(j){
+  setFrame(j);paused=false;tool('gPause').textContent='หยุด';draw();
+  cancelAnimationFrame(HeroCamp.raf);HeroCamp.raf=requestAnimationFrame(loop)
+ }
+
+ function resume(){then=performance.now();HeroCamp.raf=requestAnimationFrame(loop)}
+ cv.parentElement.parentElement.addEventListener("click",e=>{
+  const el=e.target.closest('[data-action]');if(!el)return;
+  const op=el.dataset.action;
+  if(op==='gJump')start(+el.dataset.id);
+  if(op==='gEnd'){setFrame(seq.length-1);finish();$('gdFinish').scrollIntoView({block:'nearest'})}
+  if(op==='gSpeed'){speed=speed===1?2:1;el.textContent='×'+speed}
+  if(op==='gPause'){
+   if(done){start(0);return}
+   paused=!paused;el.textContent=paused?'เล่นต่อ':'หยุด';if(!paused)resume();else cancelAnimationFrame(HeroCamp.raf)
+  }
+ });
+ start(0)
+}
+// Coordinates are shared by the painting and the touch targets.
+const hqSites=[[260,182],[88,182],[90,88],[430,88],[432,182],[90,282],[260,343],[260,89],[430,282],[260,282]];
+function hqDistrict(cv,levels){
+ const prev=g,R=rng(432),hd=cpOk(),sprites=campHD();
+ try{
+  g=cv.getContext('2d');g.scale(2,2);
+  g.fillStyle=hd?cpPat(g,'grass',.51):'#526341';g.fillRect(0,0,520,372);
+  if(hd){
+   for(let n=0;n<48;n++){
+    const side=n%3;
+    cpSpr(g,n%4?'OAK':'BLOSSOM',side===0?R()*530:side===1?R()*26:500+R()*24,side===0?R()*36:22+n*7,38+R()*45)
+   }
+   for(let n=0;n<155;n++)cpSpr(g,['FLOWERS_BLUE','FERN','TALL_GRASS','FLOWERS_YELLOW'][n%4],R()*520,R()*370,8+R()*14)
+  }
+  g.lineCap='round';
+  for(const path of [[[38,201],[480,201]],[[260,66],[260,372]],[[88,97],[432,97],[432,302],[88,302],[88,97]]]){
+   for(const [width,color] of [[25,'#82532e70'],[18,'#b99968'],[15,hd?cpPat(g,levels[0]>=3?'cobble':'dirt',.5):'#b39c73']]){
+    g.strokeStyle=color;g.lineWidth=width;g.beginPath();for(const [x,y] of path)g.lineTo(x,y);g.stroke()
+   }
+  }
+  const spec=['command_tent','merchant_stall','family_tent','healer_tent','training_dummy','camp_forge','','','vegetable_bed','supply_shelter'];
+  if(hd)for(let i=0;i<5;i++)cpSpr(g,'FENCE_STONE_H',52+104*i,355,111);
+  for(const [i,[x,y]] of hqSites.entries()){
+   const n=levels[i],scale=(.84+n*.065)*(y<100&&i!==7?.9:1);
+   groundWash(g,x,y-8,65,26,n?'#282512bf':'#452e24a8');
+   g.save();g.translate(x,y);g.scale(scale,scale);g.globalAlpha=n?1:.52;
+   if(i===7){g.scale(1.12,.79);cpTower(0,0,1,n>=3)}
+   else if(i===6){
+    if(C2.ok)c2Spr('camp_gate',0,6,63);else cpTower(0,0,1,n>=3)
+   }else if(sprites){
+    chSpr(spec[i],0,0,[82,78,83,79,50,77,0,0,88,82][i]);
+    if(n>=2)chSpr(i===8?'grain_sacks':'crates',-43,0,20);
+    if(n>=3)chSpr('lantern_post',44,0,15);
+    if(n>=4)chSpr('barrels',-29,3,19);
+    if(n===5&&hd)cpSpr(g,'BANNER_CAMP',-50,-4,25)
+   }else cpTent(0,0,65,43,'#ce8b42','#683627',i===3);
+   g.restore();
+   if(n&&hd)for(const sign of [-1,1])cpSpr(g,i%2?'BUSH_FLOWER':'BUSH_BERRY',x+sign*54,y,22);
+   if(!n&&hd)cpSpr(g,'WOODPILE',x+23,y,32)
+  }
+  if(hd)for(const x of [168,350])for(const y of [88,186,283])cpSpr(g,'LANTERN_POST',x,y,18)
+ }finally{g=prev}
+}
+async function hqRanks(){
+ const panel=$('hqScores'),acc=ACC;
+ if(!panel||!acc||!srvAcc())return;
+ try{
+  const res=await accApi('campRanks',{a:acc.a,t:acc.t});
+  if(!panel.isConnected||acc!==ACC)return;
+  if(!res.ok||res.start!==Commander.monday(hqNow()))throw Error();
+  const table=res.top.map(r=>'<div class="vRank'+(r.mine?' own':'')+'"><b>'+r.rank+'</b><span>'+esc(r.name)+(r.mine?' · คุณ':'')+'</span><b>'+r.score.toLocaleString('en-US')+'</b></div>').join('');
+  panel.innerHTML=(res.mine?'<p>อันดับของคุณ '+res.mine.rank+' · '+res.mine.score.toLocaleString('en-US')+' คะแนน</p>':'')+(table||'<small>ยังไม่มีคะแนนในสัปดาห์นี้</small>')
+ }catch{panel.textContent='โหลดอันดับไม่ได้ ลองเปิดหน้านี้อีกครั้ง'}
+}
+
+function hqGiant(cv,kind){
+ const old=g;
+ try{
+  g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);
+  const color=kind===42?'#6ad6fb':kind===32?'#ff8541':'#bc90fb';
+  g.fillStyle='#171c35';g.fillRect(0,0,90,98);
+  groundWash(g,45,49,61,58,color+'aa');
+  for(let n=0;n<16;n++){
+   const t=n*Math.PI/8;
+   cpE(45+Math.sin(t)*40,48+Math.cos(t)*42,1,1,color)
+  }
+  g.translate(45,52);g.scale(2.1,2.1);cpShadow(0,15,13);
+  drawMonT(0,0,kind%10,1,1,0,0,Math.floor(kind/10))
+ }finally{g=old}
+}
 function hqView(msg=''){
  const C=Commander,s=me.hq,now=hqNow(),ids=Object.keys(s.xp).map(Number),tab=HeroCamp.tab;
  HeroCamp.period=Math.floor(now/C.round);HeroCamp.ready=!!(s.until&&s.until<=now);
@@ -40481,40 +41083,254 @@ function hqView(msg=''){
  const rank=i=>'<em style="color:'+colors[C.heroes[i].r]+'">'+C.ranks[C.heroes[i].r]+'</em>';
  const team=tab?'':s.team.map(i=>'<div>'+hqPortrait(i)+'<strong>'+C.heroes[i].name+'</strong><small>Lv. '+C.level(s,i)+'</small></div>').join('')+
  Array.from({length:5-s.team.length},()=>btn('tab','＋',ids.length>s.team.length?2:1,false,'empty')).join('');
- const train=s.until?(HeroCamp.ready?btn('claim','รับ EXP ทีม','',false,'gold'):btn('wait','กำลังฝึก '+time(s.until),'',true)):
+ const train=s.trip!==null?btn('wait','ทีมออกเดินทาง','',true):s.until?(HeroCamp.ready?btn('claim','รับ EXP ทีม','',false,'gold'):btn('wait','กำลังฝึก '+time(s.until),'',true)):
  btn('train','เริ่มฝึก 5 นาที','',!s.team.some(i=>s.xp[i]<9900),'gold');
+ const active=s.trip!==null;
+ const names={hp:'ยา HP',s1:'หินตีบวก I',s2:'หินตีบวก II'};
+ const minutes=n=>n<60?n+' นาที':n/60+' ชม.';
+ const partyPower=s.team.reduce((sum,i)=>sum+C.stats(s,i).power,0);
+ const art=r=>'<div class="exArt" style="background-image:url(hd-card-'+r.art+'.webp)"></div>';
+ const deploy=active?(HeroCamp.ready?btn('collect','เปิดหีบรางวัล','',false,'gold'):btn('tab',time(s.until),3)):btn('tab','เลือกเส้นทาง',3,false,'gold');
+ const entry='<div class="hqrow exEntry"><div><strong>'+(active?C.routes[s.trip].name:'ออกผจญภัย')+'</strong><small>'+(active?(HeroCamp.ready?'ทีมกลับถึงค่ายแล้ว':'ทีมกำลังเดินทาง'):'รับของและ EXP แม้ออฟไลน์')+'</small></div>'+deploy+'</div>';
+ function report(){
+  const r=s.last;if(!r)return '';
+  return '<div class="exResult"><strong>ผลล่าสุด · '+C.routes[r.id].name+' · '+(r.win?'สำเร็จ':'ถอยกลับ')+'</strong>'+
+    '<small>ฮีโร่ +'+money(r.xp)+' EXP ต่อคน · ตัวละครหลัก +'+money(r.player)+' EXP</small>'+
+    '<div>◆ '+money(r.gold)+' ทอง · ✦ '+r.dust+' เศษดาว'+(r.bonus?' (พบหีบลับ +2)':'')+'</div>'+
+    (r.win?'<div>'+names[r.item]+' ×'+r.count+' · '+C.gear[r.drop].name+'</div>':'<small>ได้รับทองและ EXP 25% พร้อมเศษดาว 1 ชิ้น</small>')+
+    '<small>ไม้ '+C.supplies(r.id,r.win)+' · หิน '+Math.ceil(C.supplies(r.id,r.win)/2)+'</small>'+
+    '<small>ยอดก่อนจำกัดตามเพดานเลเวลและคลัง</small>'+btn('tab','ดูอุปกรณ์และอัปดาว',4)+'</div>'
+ }
+ function expedition(){
+  const strip='<div class="hqrow"><strong>ทีม '+s.team.length+'/5 · พลัง '+money(partyPower)+'</strong>'+btn('tab','จัดทีม',2)+'</div>';
+  if(active){
+   const r=C.routes[s.trip];
+   return strip+'<div class="exTravel">'+art(r)+'<div><strong>'+r.name+'</strong><small>โอกาสสำเร็จ '+C.chance(s,s.trip)+'% · '+minutes(r.min)+'</small>'+
+    '<div class="exParty">'+s.team.map(hqPortrait).join('')+'</div></div></div>'+
+    '<progress id="exBar" max="'+r.min*60000+'" value="'+Math.max(0,r.min*60000-s.until+now)+'"></progress>'+
+    (HeroCamp.ready?deploy:'<div class="exNote">กลับถึงค่ายใน '+time(s.until)+' · ออกจากเกมได้</div>')+
+    '<small>ทีมจะว่างอีกครั้งเมื่อเปิดหีบรางวัล</small>'+
+    (HeroCamp.ready?'':'<canvas id="exTrail" width="800" height="352" aria-label="ภาพจำลองการต่อสู้ระหว่างทาง"></canvas><small>ภาพจำลองระหว่างทาง · สรุปผลเมื่อเปิดหีบ</small>')
+  }
+  if(s.until)return strip+'<p>ทีมอยู่ที่สนามฝึก กรุณารับ EXP หลังฝึกเสร็จก่อนออกเดินทาง</p>'+btn('tab','ไปสนามฝึก',0);
+  return report()+strip+(!s.team.length?btn('tab',ids.length?'เลือกฮีโร่เข้าทีม':'จ้างฮีโร่ฟรีก่อนออกเดินทาง',ids.length?2:1,false,'gold'):'')+
+   '<div class="exNote">สำเร็จได้อุปกรณ์ 1 ชิ้น · ตัวละครหลักรับ EXP 20% ของฮีโร่หนึ่งคน<br>หีบลับ +2 เศษดาว · โอกาสพบ '+(s.team.some(i=>C.heroes[i].job===6)?'30% (มีนักสำรวจ)':'10% หรือ 30% เมื่อมีนักสำรวจ')+'</div>'+
+   '<section class="exList">'+C.routes.map((r,i)=>{
+    const odds=C.chance(s,i),ask=HeroCamp.confirm===i;
+    return '<article style="--t:'+(odds>=100?'#85deba':odds>=60?'#ffcf80':'#ff9c89')+'">'+
+      '<div class="exHead">'+art(r)+'<div><strong>'+r.name+'</strong><small>'+minutes(r.min)+' · พลังแนะนำ '+money(r.target)+'</small><b>สำเร็จ '+odds+'%</b></div></div>'+
+      '<div class="exLoot">◆ '+money(r.gold)+' ทอง · '+money(r.xp)+' EXP / คน<br>'+names[r.item]+' ×'+r.count+' · ✦ '+r.dust+' เศษดาว</div>'+
+      (ask?'<small>เปลี่ยนทีมไม่ได้จนรับรางวัล หากพลาดจะได้ทองและ EXP 25% กับเศษดาว 1 ชิ้น</small><div class="hqask">'+btn('cancel','ยกเลิก')+btn('depart','ยืนยัน '+minutes(r.min),i,false,'gold')+'</div>':btn('ask','ส่งทีม',i,!s.team.length,'gold'))+'</article>'
+   }).join('')+'</section>'
+ }
+ function armory(){
+  if(!ids.length)return btn('tab','จ้างฮีโร่คนแรก',1,false,'gold');
+  const i=HeroCamp.hero in s.xp?HeroCamp.hero:(s.team[0]??ids[0]);
+  HeroCamp.hero=i;
+  const h=C.heroes[i],v=C.stats(s,i),star=s.stars[i],fee=C.starCost[star],busy=!!s.until&&s.team.includes(i);
+  const info=a=>[a.hp?'HP +'+a.hp:'',a.atk?'ATK +'+a.atk:'',a.def?'DEF +'+a.def:''].filter(Boolean).join(' · ');
+  function slot(j){
+   const current=s.kit[i][j],prev=C.gear[current];
+   return '<article style="--t:'+(prev?colors[prev.tier+2]:'#657890')+'"><strong>'+(prev?prev.name:C.slots[j])+'</strong>'+
+    (prev?'<small>'+info(prev)+'</small>'+btn('remove','ถอด',current,busy):'<small>ยังไม่ได้สวมใส่</small>')+
+    C.gear.map((a,k)=>a.slot!==j||!s.stock[k]||k===current?'':'<div class="exPiece"><span style="color:'+colors[a.tier+2]+'">'+a.name+' ×'+s.stock[k]+'</span><small>'+info(a)+'</small>'+btn('wear',prev?'เปลี่ยน':'สวมใส่',k,busy,'gold')+'</div>').join('')+'</article>'
+  }
+  return '<div class="hqrow"><label for="exWho">เลือกฮีโร่</label><select id="exWho">'+ids.map(j=>'<option value="'+j+'" '+(j===i?'selected':'')+'>'+C.heroes[j].name+' · Lv. '+C.level(s,j)+(s.team.includes(j)?' · ในทีม':'')+'</option>').join('')+'</select></div>'+
+   '<div class="exHero">'+hqPortrait(i)+'<div>'+rank(i)+' <strong>'+h.name+' · '+C.jobs[h.job]+'</strong><div class="exStars">'+'★'.repeat(star)+'☆'.repeat(6)+'</div><small>พลัง '+money(v.power)+' · Lv. '+C.level(s,i)+'</small>'+
+   '<small>HP '+v.hp+' · ATK '+v.atk+' · DEF '+v.def+'</small></div></div>'+
+   '<div class="hqrow"><div><strong>✦ '+s.dust+' เศษดาว</strong><small>'+(busy?'รอรับรางวัลก่อนเปลี่ยน':fee?'เพิ่มค่าสถานะฐาน 25%':'ดาวเต็มแล้ว')+'</small></div>'+
+   (fee?btn('star','อัปดาว · '+fee+' เศษ',i,busy||s.dust<fee,'gold'):'')+'</div>'+
+   '<small>คลังทีม · อุปกรณ์ที่ว่าง '+s.stock.reduce((a,b)=>a+b,0)+' ชิ้น · ถอดคืนคลังได้ฟรี</small>'+
+   '<section class="exKit">'+C.slots.map((_,j)=>slot(j)).join('')+'</section>'+btn('tab','หาอุปกรณ์จากการผจญภัย',3)
+ }
  function card(i){
   const h=C.heroes[i],a=C.stats(s,i),have=i in s.xp,on=s.team.includes(i),p=price(i);
   const action=tab===1?(have?btn('owned','อยู่ในค่ายแล้ว','',true):
    HeroCamp.confirm===i?'<div class="hqask">'+btn('cancel','ยกเลิก')+btn('hire','ยืนยัน '+money(p)+' ทอง',i,false,'gold')+'</div>':
    btn('ask',p?(p>me.gold?'ทองไม่พอ · ':'จ้าง · ')+money(p)+' ทอง':'จ้างฟรี',i,p>me.gold,'gold')):
-   btn('toggle',s.until?'ล็อกทีมระหว่างฝึก':on?'นำออกจากทีม':'เข้าทีม',i,!!s.until||(!on&&s.team.length>=5),on?'':'gold');
-  return '<article style="--t:'+colors[h.r]+'"><div class="hqinfo">'+hqPortrait(i)+'<div>'+rank(i)+' <strong>'+h.name+'</strong><small>'+C.jobs[h.job]+' · Lv. '+C.level(s,i)+'</small><small>พลัง '+money(a.power)+(on?' · ในทีม':'')+'</small></div></div>'+
+   btn('toggle',s.until?'ทีมติดภารกิจ':on?'นำออกจากทีม':'เข้าทีม',i,!!s.until||(!on&&s.team.length>=5),on?'':'gold');
+  return '<article style="--t:'+colors[h.r]+'"><div class="hqinfo">'+hqPortrait(i)+'<div>'+rank(i)+' <strong>'+h.name+'</strong><small>'+C.jobs[h.job]+' · Lv. '+C.level(s,i)+(have?' ★'+s.stars[i]:'')+'</small><small>พลัง '+money(a.power)+(on?' · ในทีม':'')+'</small></div></div>'+
    '<div class="hqstats"><span>HP '+money(a.hp)+'</span><span>ATK '+a.atk+'</span><span>DEF '+a.def+'</span></div>'+
-   (tab===2?'<small>'+(s.xp[i]>=9900?'เลเวลสูงสุด':'EXP '+s.xp[i]%100+' / 100')+'</small>':'')+action+'</article>'
+   (tab===2?'<small>'+(s.xp[i]>=9900?'เลเวลสูงสุด':'EXP '+s.xp[i]%100+' / 100')+'</small>':'')+action+(tab===2?btn('detail','ดาวและอุปกรณ์',i,false,'exLink'):'')+'</article>'
+ }
+ const view=C.clean(s);C.settle(view,now);
+ const d=view.guard,open=!d.next||now>=d.next-C.notifyLead;
+ const due=d.next?time(d.next):'พร้อมเปิดศึก';
+ const guardLink='<div class="hqrow exEntry"><div><strong>ป้องกันค่าย</strong><small>'+(d.pending?'รางวัลรอรับ '+d.pending+' รอบ':d.next?'บุกใน '+due:'จัดแนวรบ 3×3')+'</small></div>'+btn('tab',d.pending?'ดูผลศึก':'ไปแนวรบ',5,false,'gold')+'</div>';
+ const rows=['หน้า','กลาง','หลัง'];
+ HeroCamp.next=d.next;
+ const grid=HeroCamp.draft||d.grid;
+ const selected=HeroCamp.picked;
+ const dirty=grid.some((i,j)=>d.grid[j]!==i);
+ const deployed=grid.filter(i=>i!==null&&!C.away(s,i));
+ const saveLine=()=>{HeroCamp.picked=null;hqOrder('formation',0)};
+ function guards(){
+  if(!ids.length)return btn('tab','จ้างฮีโร่ก่อนจัดแนวรบ',1,false,'gold');
+  const film=HeroCamp.film;
+  if(film){
+   const r=C.siege(film);
+   const source=film.week?'บอสประจำสัปดาห์':HeroCamp.practice?'ซ้อมรบ · ไม่มีรางวัล':film.help?'ร่วมรบ':'ป้องกันอัตโนมัติ';
+   return '<div class="hqrow"><strong>'+source+'</strong>'+btn('gBack',film.week?'ดูอันดับ':'กลับแนวรบ')+'</div>'+
+    '<div class="gdStage"><div class="hqrow"><strong id="gdName"></strong><span id="gdCount"></span></div>'+
+    '<canvas id="gdArena" width="840" height="640" aria-label="ภาพการป้องกันค่าย"></canvas>'+
+    '<div class="gdBars"><label>กำแพง <b id="gdWall"></b><progress id="gdWallBar" max="'+r.wallMax+'"></progress></label><label>ประตู <b id="gdGate"></b><progress id="gdGateBar" max="1000"></progress></label></div>'+
+    '<div id="gdHit"></div><div class="gdTools">'+btn('gPause','หยุด')+btn('gSpeed','×1')+btn('gEnd','ดูผล')+'</div></div>'+
+    '<div id="gdFinish" hidden class="exResult"><strong>'+(r.win?'ป้องกันค่ายสำเร็จ':'ประตูแตก · ฮีโร่ปลอดภัย')+'</strong> · ผ่าน '+r.cleared+'/10 ระลอก'+
+    (film.week?'<div>'+money(r.score)+' คะแนน · ✦ '+film.prize+' เศษดาว</div>':HeroCamp.practice?'':'<div>◆ '+r.gold+' ทอง · ✦ '+r.dust+' เศษดาว</div>')+btn('gBack',film.week?'ดูอันดับ':'กลับแนวรบ')+'</div>'+
+    '<div class="gdStrip">'+r.steps.map(a=>btn('gJump',a.n,a.n-1)).join('')+'</div><small>แตะหมายเลขเพื่อดูระลอกนั้นอีกครั้ง</small>'
+  }
+  const slot=(i,j)=>{
+   const away=i!==null&&C.away(s,i),right=i!==null&&C.preferred(i)===Math.floor(j/3);
+   return btn('gSlot',i===null?'＋':hqPortrait(i)+'<small>'+C.heroes[i].name+'</small><em>'+(away?'ไม่อยู่':right?'+25%':'')+'</em>',j,false,'gdSlot'+(i===selected&&i!==null?' gdPick':'')+(away?' gdAway':''))
+  };
+  const cards=ids.filter(i=>!grid.includes(i)).map(i=>btn('gPick',hqPortrait(i)+'<small>'+C.heroes[i].name+'</small><small>'+(C.away(s,i)?'ติดภารกิจ':rows[C.preferred(i)]+' · '+C.stats(s,i).power)+'</small>',i,C.away(s,i),i===selected?'gdPick':'')).join('');
+  const log=d.logs.map((b,j)=>{
+   const r=C.siege(b);
+   return '<div class="hqrow"><div><strong>'+(r.win?'ชนะ':'แพ้')+' · '+r.cleared+'/10</strong> '+(b.help?'ร่วมรบ':'อัตโนมัติ')+'<small>'+new Date(b.at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+r.gold+' ทอง · '+r.dust+' เศษดาว</small></div>'+btn('gWatch','ดูย้อนหลัง',j)+'</div>'
+  }).join('');
+  return '<div class="hqrow"><strong>กองป้องกัน '+deployed.length+'/9</strong><span>'+(d.next?'บุกใน '+due:due)+'</span></div>'+
+   (d.pending?'<div class="hqrow exEntry"><div>รางวัล '+d.pending+'/4 รอบ<small>◆ '+d.gold+' ทอง · ✦ '+d.dust+' เศษดาว</small></div>'+btn('spoils','รับทั้งหมด',0,false,'gold')+'</div>':'')+
+   '<div class="gdStage"><div class="gdTitle">▼　ทิศที่ศัตรูบุก　▼</div>'+
+   rows.map((r,k)=>'<div class="gdRank"><small>'+r+'</small>'+grid.slice(k*3,k*3+3).map((i,j)=>slot(i,k*3+j)).join('')+'</div>').join('')+
+   '<div class="gdTitle">◆　ประตูค่าย　◆</div></div>'+
+   '<div class="gdTools">'+btn('gAuto','จัดอัตโนมัติ')+btn('gRemove','นำออก',0,!grid.includes(selected)||selected==null)+btn('formation','บันทึกทีม',0,!dirty,'gold')+'</div>'+
+   '<small>'+(selected!=null?C.heroes[selected].name+' · '+C.jobs[C.heroes[selected].job]+' · เหมาะกับแนว'+rows[C.preferred(selected)]+' · แตะช่องเพื่อย้าย':'เลือกฮีโร่แล้วแตะช่อง หรือลากวาง · ตรงแนวเพิ่มพลัง 25%')+'</small>'+
+   (cards?'<div class="gdBench">'+cards+'</div>':'')+
+   (dirty?'<div class="gdTitle">บันทึกทีมก่อนเริ่มศึกจริง</div>':'')+
+   '<div class="hqrow"><strong>รับมือ 10 ระลอก</strong>'+btn('gTrial','ซ้อมฟรี',0,!deployed.length)+'</div>'+
+   (open?'<small>เลือกคำสั่งเพื่อเริ่มศึกทันที มีผลตอนบอสระลอก 5 และ 10</small><div class="gdTools">'+btn('defend','โจมตี +500 ต่อช่อง',1,dirty||!deployed.length,'gold')+btn('defend','ลดความเสียหาย 75%',2,dirty||!deployed.length,'gold')+'</div>':'')+
+   '<small>หลังศึกแรก ศัตรูบุกทุก 6 ชม. ร่วมรบได้ล่วงหน้า 15 นาที หากออฟไลน์จะสู้ให้อัตโนมัติ สะสมรางวัลได้ 4 รอบ กดรับเพื่อเว้นที่ให้รอบใหม่</small>'+
+   '<small>ฮีโร่ที่ฝึกหรือผจญภัยไม่ร่วมรบจนกว่าจะรับของ นักบวชและช่างช่วยฟื้นกำแพง ค่ายซ่อมเต็มก่อนศึกถัดไป</small>'+
+   (log?'<div class="gdTitle">บันทึก 4 ศึกล่าสุด</div>'+log:'')
+ }
+ function guardAction(op,id){
+  const selected=HeroCamp.picked,line=grid.slice();
+  if(op==='gWatch'||op==='gTrial'){
+   HeroCamp.practice=op==='gTrial';
+   HeroCamp.film=HeroCamp.practice?C.muster({...s,guard:{grid}},now):d.logs[id];
+   ov.scrollTop=0
+  }else if(op==='gBack'){
+   HeroCamp.film=null;ov.scrollTop=0
+  }else if(op==='gPick')HeroCamp.picked=selected===id?null:id;
+  else if(op==='gSlot'){
+   if(selected==null||selected===line[id]){
+    HeroCamp.picked=selected===line[id]?null:line[id]
+   }else{
+    const from=line.indexOf(selected);
+    if(C.away(s,selected)||from>=0&&C.away(s,line[id]))return hqView('นำฮีโร่ที่ติดภารกิจออกก่อน');
+    if(from>=0)line[from]=line[id];
+    line[id]=selected;HeroCamp.draft=line;HeroCamp.picked=null
+   }
+  }else if(op==='gRemove'){
+   line[line.indexOf(selected)]=null;HeroCamp.draft=line;HeroCamp.picked=null
+  }else if(op==='gAuto'){
+   const pool=ids.filter(i=>!C.away(s,i)).sort((a,b)=>C.stats(s,b).power-C.stats(s,a).power);
+   line.fill(null);
+   const strength=[0,0,0];
+   function put(i,exact){
+    const lane=[1,0,2].sort((a,b)=>strength[a]-strength[b]).find(x=>
+      line.some((id,j)=>id===null&&j%3===x&&(!exact||Math.floor(j/3)===C.preferred(i))));
+    if(lane==null)return;
+    const j=line.findIndex((id,j)=>id===null&&j%3===lane&&(!exact||Math.floor(j/3)===C.preferred(i)));
+    line[j]=i;strength[lane]+=C.stats(s,i).power*(exact?1.25:1)
+   }
+   for(const i of pool.slice(0,9))put(i,true);
+   for(const i of pool.slice(0,9))if(!line.includes(i))put(i,false);
+   HeroCamp.draft=line;HeroCamp.picked=null
+  }else if(op==='formation'){saveLine();return}
+  else return;
+  hqView()
+ }
+ HeroCamp.guardStage=hqStage(s.guard.next,now);
+ const camp=view.camp,levels=camp.levels,weekInfo=view.contest;
+ HeroCamp.week=weekInfo.start;HeroCamp.viewWeek=C.monday(now);
+ HeroCamp.farmTick=camp.farmAt?camp.farmAt+C.hour:0;
+ function district(){
+  const i=HeroCamp.site||0,n=levels[i],bill=C.price(camp,i),full=n>=5,blocked=i!==0&&n>=levels[0];
+  const buffs=l=>['อาคารอื่นอัปได้ถึงระดับ '+l,'มีฮีโร่ให้เลือก '+(4+l)+' คนต่อรอบ','โอกาสสำเร็จเมื่อส่งทีมใหม่ +'+(l*3)+' จุดเปอร์เซ็นต์','ฟื้นกำแพงหลังจบระลอก +'+l*12,
+   'ฝึกรอบใหม่ได้ '+(40+l*10)+' EXP ต่อคน','หลอมของซ้ำ 3 ชิ้นเป็นระดับถัดไป · '+(l>=3?'หลอมได้ทั้ง 2 ขั้น':'ปลดขั้นดาราที่ระดับ 3')+' · ค่าใช้จ่ายลด '+(l-1)*10+'%',
+   'ความทนทานกำแพง '+(1200+l*200),'พลังโจมตีทุกช่องทาง +'+l*55,'ผลิต '+l+' มัดต่อชั่วโมง · มัดละไม้ 2 และหิน 1','เก็บผลผลิตฟาร์มได้ '+(8+l*6)+' มัด'][i];
+  const short=camp.wood<bill.wood||camp.stone<bill.stone||me.gold<bill.gold;
+  const shop='<div class="vBill">ไม้ '+bill.wood+' · หิน '+bill.stone+' · '+money(bill.gold)+' ทอง</div>';
+  const controls=full?'<strong>ระดับสูงสุด</strong>':blocked?btn('site','อัปศาลากลางก่อน',0):shop+
+   (short?'<small>ทรัพยากรไม่พอ · หาเพิ่มได้จากฟาร์มและผจญภัย</small>':HeroCamp.confirm===i?
+    '<div class="gdTools">'+btn('cancel','ยกเลิก')+btn('build','ยืนยันใช้ทรัพยากร',i,false,'gold')+'</div>':btn('ask',n?'อัปเป็นระดับ '+(n+1):'ก่อสร้าง',i,false,'gold'));
+  const craft=C.gear.slice(0,12).map((a,k)=>{
+   if(s.stock[k]<1)return '';
+   const fee=(k<6?100:300)*(11-levels[5])/10;
+   return '<div class="hqrow"><div>'+a.name+' · '+s.stock[k]+'/3<small>ได้ '+C.gear[k+6].name+'</small></div>'+btn('forge',k>=6&&levels[5]<3?'ต้องระดับ 3':'หลอม '+fee+' ทอง',k,s.stock[k]<3||me.gold<fee||k>=6&&levels[5]<3)+'</div>'
+  }).join('');
+  return '<div class="hqrow"><strong>ศาลากลาง Lv. '+levels[0]+'</strong><span>ไม้ '+camp.wood+' · หิน '+camp.stone+'</span></div>'+
+   '<div class="vMap"><canvas id="district" width="1040" height="744"></canvas>'+
+   hqSites.map(([x,y],j)=>'<button data-action="site" data-id="'+j+'" class="vSite '+(j===i?'on':'')+'" style="left:'+x/5.2+'%;top:'+y/3.72+'%"><span>'+C.buildings[j]+' '+(levels[j]||'＋')+'</span></button>').join('')+'</div>'+
+   '<div class="vBox"><strong>'+C.buildings[i]+' · '+(n?'ระดับ '+n:'ยังไม่ได้สร้าง')+'</strong>'+
+   (n?'<small>'+buffs(n)+'</small>':'')+(full?'':'<div class="vGain">ถัดไป · '+buffs(n+1)+'</div>')+controls+
+   (i===5&&n?'<div class="gdTitle">หลอมอุปกรณ์ในคลัง</div>'+(craft||'<small>ยังไม่มีของที่หลอมได้</small>'):'')+'</div>'+
+   (levels[8]?'<div class="hqrow"><div>ฟาร์ม '+camp.reserve+'/'+C.capacity(camp)+' มัด<small>'+(camp.reserve>=C.capacity(camp)?'คลังเต็ม':'รอบต่อไป '+time(camp.farmAt+C.hour))+'</small></div>'+btn('harvest','เก็บผลผลิต',0,!camp.reserve,'gold')+'</div>':btn('site','สร้างฟาร์มเพื่อผลิตไม้และหิน',8))+
+   '<small>แตะป้ายเพื่อเลือกอาคาร · อาคารที่ยังไม่สร้างจะแสดงเป็นเงา</small>'
+ }
+ function weekly(){
+  if(HeroCamp.film)return guards();
+  const w=weekInfo,gnt=C.giantAt(w.start),last=w.last,ready=d.grid.filter(i=>i!==null&&!C.away(s,i));
+  return '<div class="hqrow"><strong>ศึกประจำสัปดาห์</strong><span>เหลือ '+(3-w.tries)+'/3 ครั้ง</span></div>'+
+   '<div class="exTravel"><canvas id="hqGiant" width="180" height="196"></canvas><div><strong>'+gnt[0]+'</strong><small>เน้นโจมตีทาง'+['ซ้าย','กลาง','ขวา'][gnt[1]]+'</small><small>คะแนนสูงสุด '+money(w.best)+' · ✦ '+C.weekPrize(w.best)+' เศษดาว</small><small>เริ่มสัปดาห์ใหม่ใน '+time(w.start+C.week)+'</small><div class="exParty">'+ready.slice(0,5).map(hqPortrait).join('')+'</div></div></div>'+
+   '<div class="hqrow"><div>กองป้องกันพร้อมรบ '+ready.length+'/9<small>ใช้แนวรบที่บันทึกไว้ล่าสุด</small></div>'+btn('tab','จัดทีม',5)+'</div>'+
+   (dirty?'<small>บันทึกแนวรบที่เปลี่ยนก่อนเริ่มศึก</small>':'')+
+   (HeroCamp.confirm===0?'<div class="vBox">เลือกคำสั่งเพื่อใช้ 1 สิทธิ์ · มีผลระลอก 5 และ 10<div class="gdTools">'+btn('weekly','โจมตีเพิ่ม',1,false,'gold')+btn('weekly','เสริมโล่',2,false,'gold')+btn('cancel','ยกเลิก')+'</div></div>':btn('ask',w.tries>=3?'ใช้สิทธิ์ครบแล้ว':'ท้าบอส',0,dirty||!ready.length||w.tries>=3,'gold'))+
+   '<div class="exNote">คะแนนจากดาเมจที่ทำได้รวมกับพลังค่ายที่เหลือ ได้เศษดาวครั้งแรก 1 ชิ้น และเพิ่มทุก 4,000 คะแนน สูงสุด 30 ชิ้นต่อสัปดาห์ รับเฉพาะส่วนต่างเมื่อทำลายสถิติ</div>'+
+   (last?btn('review','ดูศึกล่าสุด · '+money(C.siege(last).score)+' คะแนน'):'')+
+   '<div class="vBox"><strong>อันดับ 20 บัญชีแรก</strong><small>ใช้คะแนนดีที่สุดในบัญชี · รีเซ็ตวันจันทร์ 00.00 น. เวลาไทย</small>'+
+   '<div id="hqScores">'+(ACC&&srvAcc()?'กำลังโหลด…':'เล่นแบบผู้เยี่ยมชมได้ แต่ต้องเข้าสู่ระบบก่อนสู้เพื่อขึ้นอันดับ')+'</div></div>'
  }
  const home='<div class="hqscene"><canvas width="960" height="292" id="hqScene"></canvas>'+nav(1,'โรงเตี๊ยม')+nav(2,'จัดทีม')+btn('focus','สนามฝึก')+'</div>'+
  '<div class="hqrow"><strong>ทีมประจำค่าย · '+s.team.length+'/5</strong><span>พลัง '+money(s.team.reduce((n,i)=>n+C.stats(s,i).power,0))+'</span></div><div class="hqteam">'+team+'</div>'+
- (ids.length?'<div class="hqrow" id="hqTrain"><div><strong>สนามฝึก</strong><small>+50 EXP ต่อตัว · ล็อกทีมจนรับรางวัล</small></div>'+train+'</div>':
+ (ids.length?'<div class="hqrow" id="hqTrain"><div><strong>สนามฝึก</strong><small>+'+(s.until&&s.trip===null?camp.training:40+levels[4]*10)+' EXP ต่อตัว · ล็อกทีมจนรับรางวัล</small></div>'+train+'</div>':
  '<div class="hqrow"><div><strong>เลือกฮีโร่คนแรกฟรี</strong><small>ฮีโร่ที่จ้างจะเข้าทีมอัตโนมัติเมื่อมีที่ว่าง</small></div>'+btn('tab','เลือกฮีโร่',1,false,'gold')+'</div>');
- const list=tab===1?C.offers(HeroCamp.period):ids;
+ const list=tab===1?C.offers(HeroCamp.period,levels[1]):ids;
  const top=tab===1?'<div class="hqrow"><strong>'+(ids.length?'จ้างได้คนละหนึ่งครั้ง':'คนแรกฟรี เลือกได้ 1 คน')+'</strong><span>เปลี่ยนรายชื่อใน '+time((HeroCamp.period+1)*C.round)+'</span></div>':
- '<div class="hqrow"><strong>สมาชิกทีม '+s.team.length+' / 5</strong><span>'+(s.until?'กลับไปสนามฝึกเพื่อรับ EXP':s.team.length===5?'ทีมเต็ม · นำสมาชิกออกก่อนสลับ':'เลือกฮีโร่เข้าทีม')+'</span></div>';
+ '<div class="hqrow"><strong>สมาชิกทีม '+s.team.length+' / 5</strong><span>'+(active?'รับรางวัลที่หน้าผจญภัย':s.until?'กลับไปสนามฝึกเพื่อรับ EXP':s.team.length===5?'ทีมเต็ม · นำสมาชิกออกก่อนสลับ':'เลือกฮีโร่เข้าทีม')+'</span></div>';
  const pos=ov.scrollTop;
  ov.innerHTML='<div id="hq"><header><div><small>ผู้บัญชาการแห่งค่าย</small><strong>ค่ายของฉัน</strong></div><div>ฮีโร่ '+ids.length+'/30 <b>◆ '+money(me.gold)+' ทอง</b></div></header>'+
- '<nav>'+nav(0,'ค่ายส่วนตัว')+nav(1,'โรงเตี๊ยม')+nav(2,'จัดทีม')+'</nav>'+
- '<div role="status">'+msg+'</div>'+(tab===0?home:top+(list.length?'<section>'+list.map(card).join('')+'</section>':btn('tab','จ้างฮีโร่คนแรกฟรี',1,false,'gold')))+'</div>';
+ '<nav>'+nav(0,'ค่าย')+nav(1,'โรงเตี๊ยม')+nav(2,'จัดทีม')+nav(3,'ผจญภัย')+nav(4,'อุปกรณ์')+nav(5,'ป้องกันค่าย')+nav(6,'สร้างค่าย')+nav(7,'บอสสัปดาห์')+'</nav>'+
+ '<div role="status">'+msg+'</div>'+(tab===0?home+(ids.length?entry+guardLink:''):tab===6?district():tab===7?weekly():tab===5?guards():tab===3?expedition():tab===4?armory():top+(list.length?'<section>'+list.map(card).join('')+'</section>':btn('tab','จ้างฮีโร่คนแรกฟรี',1,false,'gold')))+'</div>';
  if(!tab){
   hqScene();
   if(!ACC&&saveMode==='local')$('hq').insertAdjacentHTML('beforeend','<small class="hqguest">ค่ายผู้เล่นทั่วไปเก็บในเครื่องนี้เท่านั้น<br>หากต้องการเล่นข้ามเครื่อง ให้เข้าสู่ระบบก่อนจ้างฮีโร่</small>')
  }
+ if($('district'))hqDistrict($('district'),levels);
+ if($('hqGiant'))hqGiant($('hqGiant'),C.giantAt(weekInfo.start)[2]);
+ if($('hqScores'))hqRanks();
+ if($('gdArena'))hqReplay($('gdArena'),HeroCamp.film);
+ if(tab===5&&!HeroCamp.film){
+  for(const el of $('hq').querySelectorAll('[data-action=gPick],[data-action=gSlot]')){
+   const isCell=el.dataset.action==='gSlot',j=+el.dataset.id,i=isCell?grid[j]:j;
+   if(i!==null&&!C.away(s,i)){
+    el.draggable=true;el.ondragstart=e=>{HeroCamp.drag=i;e.dataTransfer.setData('text/plain',String(i))};
+    el.ondragend=()=>{HeroCamp.drag=null}
+   }
+   if(isCell){
+    el.ondragover=e=>e.preventDefault();
+    el.ondrop=e=>{
+     e.preventDefault();
+     if(HeroCamp.drag==null||HeroCamp.busy)return;
+     HeroCamp.picked=HeroCamp.drag;HeroCamp.drag=null;guardAction('gSlot',j)
+    }
+   }
+  }
+ }
+ if($('exTrail'))hqTrail($('exTrail'),s);
+ if($('exWho'))$('exWho').onchange=e=>{HeroCamp.hero=+e.target.value;hqView()};
  ov.scrollTop=pos;
  $('hq').onclick=e=>{
   const b=e.target.closest('[data-action]');if(!b||HeroCamp.busy||b.disabled)return;
   const op=b.dataset.action,id=+b.dataset.id;
+  if(op==='site'){HeroCamp.site=id;HeroCamp.confirm=null;hqView();$('district')?.parentElement.nextElementSibling?.scrollIntoView({block:'nearest'});return}
+  if(op==='review'){HeroCamp.film=weekInfo.last;HeroCamp.practice=false;ov.scrollTop=0;hqView();return}
+  if(op.startsWith('g')||op==='formation'){guardAction(op,id);return}
+  if(op==='detail'){HeroCamp.hero=id;HeroCamp.tab=4;HeroCamp.confirm=null;ov.scrollTop=0;hqView();return}
   if(op==='focus'&&!$('hqTrain')){HeroCamp.tab=1;hqView('เลือกฮีโร่ก่อนเริ่มฝึก');return}
   if(op==='focus'){$('hqTrain')?.scrollIntoView({block:'nearest'});$('hqTrain')?.animate([{background:'#796133'},{background:'#151f32'}],700);return}
-  if(op==='tab'){HeroCamp.tab=id;HeroCamp.confirm=null;ov.scrollTop=0;hqView()}
+  if(op==='tab'){HeroCamp.film=null;HeroCamp.picked=null;HeroCamp.tab=id;HeroCamp.confirm=null;ov.scrollTop=0;hqView()}
   else if(op==='ask'||op==='cancel'){HeroCamp.confirm=op==='ask'?id:null;hqView()}
   else hqOrder(op,id)
  };

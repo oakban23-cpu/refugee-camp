@@ -1,0 +1,47 @@
+const C=require('../../commander'),assert=require('node:assert/strict');
+let now=1000000000000;
+const xp=Object.fromEntries(Array.from({length:10},(_,i)=>[i,0]));
+let s=C.clean({xp,team:[0,1,2,3,4]});
+const order=(op,params={})=>C.apply(s,{op,seq:s.seq,...params},4000,now);
+const run=(op,p)=>{const r=order(op,p);assert(!r.err,op+' '+r.err);s=r.state;return r};
+const grid=[0,1,8,5,6,7,2,3,4];
+for(const bad of [[],[1,1,...grid.slice(2)],[29,...grid.slice(1)],['0',...grid.slice(1)]]){
+  assert.equal(order('formation',{grid:bad}).err,'grid')
+}
+run('formation',{grid});
+run('depart',{id:5});
+run('defend',{id:1,expected:0});
+const first=s.guard.logs[0];
+assert.deepEqual(first.units.filter(Boolean).map(u=>u.i),[8,5,6,7]);
+assert.equal(order('defend',{id:1,expected:s.guard.next}).err,'raid');
+assert.equal(order('formation',{grid:grid.slice().reverse()}).err,'grid');
+const original=C.siege(first);
+const saved=s.seq;
+assert(run('spoils').bounty.gold===original.gold);
+assert.equal(order('spoils').err,'empty');
+assert.equal(order('spoils',{seq:saved}).err,'stale');
+now=s.guard.next-C.notifyLead;
+run('defend',{id:2,expected:s.guard.next});
+assert.equal(s.guard.next,first.at+2*C.round);
+now=s.until;
+run('collect');
+assert(s.guard.logs[0].units[0]===null);
+assert.deepEqual(original,C.siege(s.guard.logs.at(-1)));
+now+=8*C.round;
+const old=s.guard.next,unclaimed=s.guard.gold;assert.equal(s.guard.pending,2);
+run('formation',{grid:Array(9).fill(null)});
+assert.equal(s.guard.logs.length,4);
+assert.equal(s.guard.pending,4);
+assert(s.guard.next>now&&s.guard.next>old);
+assert(s.guard.logs.every(b=>b.units.filter(Boolean).length===9&&!b.help));
+assert.deepEqual(C.clean(JSON.parse(JSON.stringify(s))),s);
+assert.equal(order('spoils',{seq:s.seq-1}).err,'stale');
+assert.equal(run('spoils').bounty.gold,unclaimed+2*500);
+now=s.guard.next;C.settle(s,now);
+assert.equal(s.guard.pending,0);
+assert(!C.siege(s.guard.logs[0]).win);
+assert.equal(order('spoils').err,'empty');
+assert.equal(order('defend',{id:1,expected:0}).err,'raid');
+run('formation',{grid});run('train');
+assert.equal(C.muster(s,now).units.filter(Boolean).length,4);
+console.log('Formation, team exclusions, raid timing, offline cap, immutable replay and claim checks passed');
