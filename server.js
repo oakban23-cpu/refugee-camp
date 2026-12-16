@@ -16,24 +16,9 @@ const server=http.createServer((req,res)=>{
   /* v492 ติดตั้งเป็นแอป: ไฟล์รายละเอียดแอป + service worker (ไม่แคช ให้ได้รุ่นล่าสุดเสมอ) */
   {const u=req.url.split('?')[0];if(u==='/manifest.webmanifest'||u==='/sw.js'){const sw=u==='/sw.js';return fs.readFile(path.join(__dirname,'public',u.slice(1)),(e,b)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':sw?'application/javascript; charset=utf-8':'application/manifest+json; charset=utf-8','Cache-Control':'no-cache','Content-Length':b.length});bytesOut+=b.length;res.end(b)})}}
   {const m=/^\/([a-z0-9_-]+\.(jpg|jpeg|png|webp|mp3))(\?.*)?$/i.exec(req.url);if(m){const f=path.join(__dirname,'public',m[1]);return fs.readFile(f,(e,b)=>{if(e){res.writeHead(404);return res.end()}const x=m[2].toLowerCase();res.writeHead(200,{'Content-Type':x==='mp3'?'audio/mpeg':'image/'+(x==='jpg'?'jpeg':x),'Cache-Control':'public, max-age=604800','Content-Length':b.length});bytesOut+=b.length;res.end(b)})}}
-  const P=getPage();if(!P){res.writeHead(500);return res.end('missing index.html')}
-  if(req.headers['if-none-match']===P.etag){res.writeHead(304,{'ETag':P.etag,'Cache-Control':'no-cache'});return res.end()}
-  const ae=String(req.headers['accept-encoding']||''),h={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-cache','ETag':P.etag,'Vary':'Accept-Encoding','Document-Policy':'js-profiling'};/* v569 เปิดให้หน้าเกมวัดละเอียด (JS Self-Profiling) บนเครื่องผู้เล่นได้ */
-  let body=P.raw;if(P.br&&/\bbr\b/.test(ae)){body=P.br;h['Content-Encoding']='br'}else if(/\bgzip\b/.test(ae)){body=P.gz;h['Content-Encoding']='gzip'}
-  h['Content-Length']=body.length;bytesOut+=body.length;res.writeHead(200,h);res.end(body);
+  return servePage(req,res)
 });
-/* หน้าเกมบีบอัดไว้ล่วงหน้า (gzip ทันที · br ทำเบื้องหลัง) + ETag ให้เบราว์เซอร์ใช้ของเดิมถ้าไม่เปลี่ยน
-   v475: เดิมบีบ br ระดับ 10 แบบรอจนเสร็จก่อนเปิดพอร์ต (หน้าเกม ~4.8MB ใช้ CPU นานมาก → เซิร์ฟเวอร์ฟรีเปิดช้า/ตื่นช้าเป็นนาที)
-         ตอนนี้: gzip ระดับ 6 (ไว · ขนาดต่างจากระดับ 9 ไม่ถึง 0.3%) แล้วเปิดพอร์ตเลย · br ระดับ 9 ทำในเธรดเบื้องหลัง เสร็จแล้วค่อยเริ่มส่ง br */
-let PG=null;
-function getPage(){try{const st=fs.statSync(page);if(PG&&PG.mt===st.mtimeMs)return PG;const raw=fs.readFileSync(page);
-  const P={mt:st.mtimeMs,raw,gz:zlib.gzipSync(raw,{level:6}),br:null,etag:'"'+crypto.createHash('sha1').update(raw).digest('base64').slice(0,16)+'"'};PG=P;
-  console.log('page '+raw.length+' → gzip '+P.gz.length);
-  /* v567 ใช้ไฟล์ br ที่บีบไว้ล่วงหน้าตอนบิลด์ (ระดับ 11 · เล็กกว่าระดับ 9 ราว 12% · ไม่ใช้ CPU ตอนเปิดเซิร์ฟเวอร์) ถ้าคลายแล้วตรงกับหน้าเกมทุกไบต์ */
-  try{const pb=fs.readFileSync(page+'.br');if(zlib.brotliDecompressSync(pb).equals(raw)){P.br=pb;console.log('page br (prebuilt) '+pb.length);return PG}}catch(e){}
-  zlib.brotliCompress(raw,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:9,[zlib.constants.BROTLI_PARAM_SIZE_HINT]:raw.length}},(e,b)=>{if(e||!b)return;P.br=b;console.log('page br '+b.length)});
-  return PG}catch(e){return PG}}
-getPage();
+const servePage=require('./page')(page,n=>{bytesOut+=n});
 const clients=new Set(),byUid=new Map();let nextId=1,hostByMap={},countByMap={},bytesOut=0,msgsOut=0;
 function frame(op,buf,z){const n=buf.length,b0=0x80|op|(z?0x40:0);let h;
   if(n<126)h=Buffer.from([b0,n]);
@@ -97,7 +82,9 @@ setInterval(()=>{const by={};for(const c of clients){if(!c.p||!c.uid)continue;(b
   for(const mp in by){const L=by[mp];for(const c of L){let r=L.filter(o=>o!==c);if(!r.length&&!c.rosterN)continue;if(r.length>80){r.sort((a,b)=>d2(a.p.x,a.p.y,c.p.x,c.p.y)-d2(b.p.x,b.p.y,c.p.x,c.p.y));r=r.slice(0,80)}
     c.rosterN=r.length;send(c,JSON.stringify({t:'roster',mp:+mp,r:r.map(o=>[o.p.uid,o.p.n,o.p.cls,o.p.lv])}),true)}}},2000);
 /* ===== ที่เก็บข้อมูลถาวร: ตั้ง DATA_DIR ให้ชี้ไปดิสก์ถาวร (เช่น Render Disk) · เขียนแบบปลอดภัย (ไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ) ===== */
-const DATA_DIR=process.env.DATA_DIR||__dirname;try{fs.mkdirSync(DATA_DIR,{recursive:true})}catch(e){}
+const DATA_DIR=process.env.DATA_DIR||__dirname;
+const storage=require('./save-store')(DATA_DIR);
+const invalidSave=require('./save-validation');
 function wj(f,o,cb){const t=f+'.tmp';fs.writeFile(t,JSON.stringify(o),e=>{if(e){if(cb)cb(e);return}fs.rename(t,f,e2=>{if(cb)cb(e2)})})}
 function wjSync(f,o){try{const t=f+'.tmp';fs.writeFileSync(t,JSON.stringify(o));fs.renameSync(t,f)}catch(e){console.error('save fail',f,e.message)}}
 const byMid=new Map();
@@ -533,9 +520,13 @@ let cpuPrev=process.cpuUsage(),cpuAt=Date.now(),cpuPct=0,bwPrev=0,bwRate=0,msgPr
 setInterval(()=>{const u=process.cpuUsage(cpuPrev),now=Date.now();cpuPct=(u.user+u.system)/1000/(now-cpuAt)*100;cpuPrev=process.cpuUsage();cpuAt=now;bwRate=(bytesOut-bwPrev)/10;bwPrev=bytesOut;msgRate=(msgsOut-msgPrev)/10;msgPrev=msgsOut},10000);
 
 /* ===== บัญชีเซฟตัวละครบนเซิร์ฟเวอร์: ชื่อบัญชี + PIN · ไฟล์ accounts.json + saves/<ชื่อ>.json (+ .bak รุ่นก่อนหน้า) ===== */
-const ACF=path.join(DATA_DIR,'accounts.json'),SVD=path.join(DATA_DIR,'saves'),SVMAX=1200*1024;try{fs.mkdirSync(SVD,{recursive:true})}catch(e){}
-let ACCS=Object.create(null),accDirty=false;try{Object.assign(ACCS,JSON.parse(fs.readFileSync(ACF,'utf8'))||{})}catch(e){}
-setInterval(()=>{if(accDirty){accDirty=false;wj(ACF,ACCS)}},4000);
+const ACF=path.join(DATA_DIR,'accounts.json'),SVD=path.join(DATA_DIR,'saves'),SVMAX=1200*1024;
+let ACCS=Object.assign(Object.create(null),storage.readIndex(ACF)),accDirty=false;
+function persistAccounts(){
+  try{storage.write(ACF,ACCS);accDirty=false;return true}
+  catch(e){accDirty=true;console.error('account storage',e.code);return false}
+}
+setInterval(()=>{if(accDirty)persistAccounts()},4000);
 const ACFAIL=new Map(),ACREG=new Map(),ACLAST=new Map(),ACNF=new Map();let ACHASH={t:0,n:0},ACREGG={t:0,n:0};
 function accHashSlot(){const now=Date.now();if(now-ACHASH.t>1000)ACHASH={t:now,n:0};return++ACHASH.n<=8}
 const accName=a=>typeof a==='string'&&/^[a-z0-9][a-z0-9_]{2,19}$/.test(a)?a:null;
@@ -545,13 +536,22 @@ const tkHash=t=>crypto.createHash('sha256').update(String(t)).digest('hex');
 function accNewToken(A){const t=crypto.randomBytes(24).toString('hex');A.tk=(A.tk||[]).concat(tkHash(t)).slice(-6);return t}
 function accAuth(a,t){const A=ACCS[a];if(!A||A.lock||typeof t!=='string'||t.length!==48)return null;const h=tkHash(t);return(A.tk||[]).includes(h)?A:null}
 const svPath=a=>path.join(SVD,a+'.json');
-function svRead(a){try{return JSON.parse(fs.readFileSync(svPath(a),'utf8'))}catch(e){return null}}
+function svRead(a){
+  try{
+    const sv=storage.readSave(svPath(a));
+    if(!sv&&ACCS[a]?.sz)return {damaged:true};
+    return sv
+  }catch(e){console.error('save read',e.message);return {damaged:true}}
+}
 function svSum(d){let n=0,l=0;try{for(const k in d.chars){n++;l=Math.max(l,d.chars[k].lv|0)}}catch(e){}return{n,l}}
-function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Control':'no-store'};const J=(c,o)=>{res.writeHead(c,H);res.end(JSON.stringify(o))};
+function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Control':'no-store'};const J=(c,o)=>{
+    if(c===200&&o.ok&&(o.t||act==='setpin'||act==='glink')&&!persistAccounts()){c=503;o={err:'disk'}}
+    res.writeHead(c,H);res.end(JSON.stringify(o))};
   const act=req.url.slice(9).split('?')[0],ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),now=Date.now();
   if(act==='clock')return J(200,{now});
   if(act==='gcfg')return J(200,{cid:GCID});
   if(req.method!=='POST')return J(405,{err:'post'});
+  req.setEncoding('utf8');
   let body='',big=false;req.on('data',d=>{body+=d;if(body.length>SVMAX+4096){big=true;req.destroy()}});
   req.on('end',()=>{if(big)return;let q={};try{q=JSON.parse(body)||{}}catch(e){return J(400,{err:'json'})}
     if(act==='google'||act==='glink')return gRoute(act,q,ip,now,J).catch(e=>{console.error('google',e.message);J(500,{err:'g'})});
@@ -562,13 +562,13 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
       {const nf=ACNF.get(a);if(nf&&nf.n>=10&&now-nf.t<15*60e3)return J(429,{err:'locked',wait:Math.ceil((15*60e3-(now-nf.t))/1000)})}
       if(!accPinOk(q.pin))return J(400,{err:'pin'});
       if(!accHashSlot())return J(429,{err:'busy',wait:2});
-      if(act==='register'){if(ACCS[a])return J(409,{err:'taken'});
+      if(act==='register'){if(ACCS[a])return J(409,{err:'taken'});if(svRead(a))return J(503,{err:'disk'});
         const r=ACREG.get(ip);if(r&&r.n>=8&&now-r.t<3600e3)return J(429,{err:'many'});ACREG.set(ip,{n:(r&&now-r.t<3600e3?r.n:0)+1,t:r&&now-r.t<3600e3?r.t:now});if(ACREG.size>2000)ACREG.clear();
         if(now-ACREGG.t>3600e3)ACREGG={t:now,n:0};if(++ACREGG.n>150)return J(429,{err:'many'});
         const salt=crypto.randomBytes(12).toString('hex');const A=ACCS[a]={s:salt,h:accHash(q.pin,salt),c:now,l:now,tk:[]};const t=accNewToken(A);accDirty=true;console.log('สร้างบัญชี: '+a);return J(200,{ok:1,a,t,rev:0})}
       const A=ACCS[a];let ok=false;if(A){const h=accHash(q.pin,A.s);ok=h.length===A.h.length&&crypto.timingSafeEqual(Buffer.from(h),Buffer.from(A.h))}
       if(!ok){for(const k of[ip,fk]){const g=ACFAIL.get(k);const v=g&&now-g.t<15*60e3?g:{n:0,t:now};v.n++;v.t=now;ACFAIL.set(k,v)}if(ACFAIL.size>5000)ACFAIL.clear();if(A){const g=ACNF.get(a);const v=g&&now-g.t<15*60e3?g:{n:0,t:now};v.n++;v.t=now;ACNF.set(a,v);if(ACNF.size>5000)ACNF.clear()}return J(401,{err:A?'pin':'none'})}
-      ACFAIL.delete(fk);ACNF.delete(a);if(A.lock)return J(403,{err:'lock'});A.l=now;const t=accNewToken(A);accDirty=true;const sv=svRead(a);return J(200,{ok:1,a,t,rev:sv?sv.rev|0:0,g:A.g?1:0})}
+      ACFAIL.delete(fk);ACNF.delete(a);if(A.lock)return J(403,{err:'lock'});A.l=now;const t=accNewToken(A);accDirty=true;const sv=svRead(a);if(sv?.damaged)return J(503,{err:"disk"});return J(200,{ok:1,a,t,rev:sv?sv.rev|0:0,g:A.g?1:0})}
     const A=accAuth(a,q.t);if(!A)return J(401,{err:'auth'});
     if(act==='campRanks'){
       const start=Commander.monday(Date.now()),rows=[];
@@ -581,12 +581,17 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
       rows.forEach((r,i)=>{if(!i||rows[i-1].score!==r.score)rank=i+1;r.rank=rank});
       return J(200,{ok:1,start,top:rows.slice(0,20),mine:rows.find(r=>r.mine)||null})
     }
-    if(act==='claim'){const sid=crypto.randomBytes(9).toString('hex');A.ss=sid;const sv=svRead(a);A.l=now;accDirty=true;return J(200,{ok:1,sid,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0})}
-    if(act==='load'){const sv=svRead(a);A.l=now;accDirty=true;return J(200,{ok:1,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0,g:A.g?1:0,np:A.np?1:0})}
+    if(act==='claim'){const sv=svRead(a);if(sv?.damaged)return J(503,{err:'disk'});const sid=crypto.randomBytes(9).toString('hex');A.ss=sid;A.l=now;accDirty=true;return J(200,{ok:1,sid,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0})}
+    if(act==='load'){const sv=svRead(a);if(sv?.damaged)return J(503,{err:"disk"});A.l=now;accDirty=true;return J(200,{ok:1,rev:sv?sv.rev|0:0,data:sv?sv.data:null,at:sv?sv.at:0,g:A.g?1:0,np:A.np?1:0})}
     if(act==='save'){const d=q.data;if(!d||typeof d!=='object'||!d.chars||typeof d.chars!=='object')return J(400,{err:'data'});
       {const qs=typeof q.sid==='string'?q.sid.slice(0,40):'';if(qs){if(A.ss&&A.ss!==qs)return J(409,{err:'sess'});if(!A.ss){A.ss=qs;accDirty=true}}}
       const lt=ACLAST.get(a)||0;if(savingAccounts.has(a)||now-lt<(q.order?300:1500))return J(429,{err:'fast'});
-      const sv=svRead(a),cur=sv?sv.rev|0:0;if((q.r|0)!==cur)return J(409,{err:'rev',rev:cur,data:sv?sv.data:null});ACLAST.set(a,now);if(ACLAST.size>5000)ACLAST.clear();
+      const sv=svRead(a);
+      if(sv?.damaged)return J(503,{err:'disk'});
+      const cur=sv?sv.rev|0:0;if((q.r|0)!==cur)return J(409,{err:'rev',rev:cur,data:sv?sv.data:null});
+      const reason=invalidSave(d.chars,sv,A,now);
+      if(reason)return J(422,{err:'invalidSave',reason});
+      ACLAST.set(a,now);if(ACLAST.size>5000)ACLAST.clear();
       // Account rosters can only change via a validated order in the same save as its gold debit.
       const old=sv?.data?.chars||{};
       for(const [slot,c] of Object.entries(d.chars)){
@@ -610,15 +615,19 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
         if(result.loot)Commander.credit(c,result.loot)
       }
       const o={rev:cur+1,at:now,data:d},js=JSON.stringify(o);if(js.length>SVMAX)return J(413,{err:'size'});
-      try{accInspect(a,A,sv,d,now)}catch(e){console.error('inspect',e.message)}
       const f=svPath(a);try{if(sv&&(!fs.existsSync(f+'.bak')||now-fs.statSync(f+'.bak').mtimeMs>30*60e3))fs.copyFileSync(f,f+'.bak')}catch(e){}
-      savingAccounts.add(a);const tmp=f+'.tmp';fs.writeFile(tmp,js,e=>{if(e){savingAccounts.delete(a);return J(500,{err:'disk'})}fs.rename(tmp,f,e2=>{savingAccounts.delete(a);if(e2)return J(500,{err:'disk'});A.l=now;A.sz=js.length;const s=svSum(d);A.n=s.n;A.lv=s.l;
+      savingAccounts.add(a);
+      storage.save(f,js).then(()=>{
+        try{accInspect(a,A,sv,d,now)}catch(e){console.error('inspect',e.message)}
+        A.l=now;A.sz=js.length;const s=svSum(d);A.n=s.n;A.lv=s.l;
         if(result?.challenge){
           const {start,score}=result.challenge;
           if(!A.campBest||A.campBest.start!==start||A.campBest.score<score)
             A.campBest={start,score,name:String(d.chars[q.order.slot].nm||'ผู้บัญชาการ').slice(0,24)}
         }
-        accDirty=true;J(200,{ok:1,rev:o.rev,result,now})})});return}
+        accDirty=true;J(200,{ok:1,rev:o.rev,result,now})
+      }).catch(e=>{console.error('save failed',e.code);J(503,{err:'disk'})})
+        .finally(()=>savingAccounts.delete(a));return}
     if(act==='setpin'){if(!A.np)return J(403,{err:'haspin'});if(!accPinOk(q.pin))return J(400,{err:'pin'});if(!accHashSlot())return J(429,{err:'busy',wait:2});A.s=crypto.randomBytes(12).toString('hex');A.h=accHash(q.pin,A.s);delete A.np;accDirty=true;return J(200,{ok:1})}
     if(act==='delete'){if(String(q.confirm||'').toLowerCase().trim()!==a)return J(400,{err:'confirm'});if(!gRate(ip))return J(429,{err:'busy',wait:60});
       const done=()=>{if(!ACCS[a])return J(404,{err:'gone'});J(200,accWipe(a,'เจ้าของบัญชี'))};
@@ -650,10 +659,10 @@ async function gRoute(act,q,ip,now,J){
     const o=GSUB.get(sub);if(o&&o!==a)return J(409,{err:'glinked'});if(A.g&&A.g!==sub)GSUB.delete(A.g);A.g=sub;GSUB.set(sub,a);accDirty=true;console.log('ผูก Google: '+a);return J(200,{ok:1,g:1})}
   /* google: มีบัญชีผูกแล้ว → ล็อกอิน · ยังไม่มี + ส่งชื่อมา → สร้างบัญชีใหม่ผูก Google (ไม่มี PIN) · ไม่ส่งชื่อ → บอกให้ตั้งชื่อ */
   const ex=GSUB.get(sub);
-  if(ex&&ACCS[ex]){const A=ACCS[ex];if(A.lock)return J(403,{err:'lock'});A.l=now;const t=accNewToken(A);accDirty=true;const sv=svRead(ex);return J(200,{ok:1,a:ex,t,rev:sv?sv.rev|0:0,g:1,np:A.np?1:0})}
+  if(ex&&ACCS[ex]){const A=ACCS[ex];if(A.lock)return J(403,{err:'lock'});A.l=now;const t=accNewToken(A);accDirty=true;const sv=svRead(ex);if(sv?.damaged)return J(503,{err:"disk"});return J(200,{ok:1,a:ex,t,rev:sv?sv.rev|0:0,g:1,np:A.np?1:0})}
   if(ex)GSUB.delete(sub);
   if(!q.a)return J(200,{ok:0,err:'new'});
-  const a=accName(String(q.a).toLowerCase().trim());if(!a)return J(400,{err:'name'});if(ACCS[a])return J(409,{err:'taken'});
+  const a=accName(String(q.a).toLowerCase().trim());if(!a)return J(400,{err:'name'});if(ACCS[a])return J(409,{err:'taken'});if(svRead(a))return J(503,{err:'disk'});
   const r=ACREG.get(ip);if(r&&r.n>=8&&now-r.t<3600e3)return J(429,{err:'many'});ACREG.set(ip,{n:(r&&now-r.t<3600e3?r.n:0)+1,t:r&&now-r.t<3600e3?r.t:now});if(ACREG.size>2000)ACREG.clear();
   if(now-ACREGG.t>3600e3)ACREGG={t:now,n:0};if(++ACREGG.n>150)return J(429,{err:'many'});
   /* ไม่มี PIN: ใส่แฮชสุ่มที่ไม่มีใครรู้ (ล็อกอินด้วย PIN ไม่ได้จนกว่าผู้ดูแลตั้ง PIN ให้) */
@@ -678,18 +687,18 @@ function mkGate(c,d,k){if(!d||typeof d!=='object'||!d.acc||typeof d.acc!=='objec
   c.accA=a;if((k==='mkl'||k==='mkb')&&A.mkban)return'ban';if(k==='mkb'&&(A.fo|0)>0)return'flag';return''}
 function svChar(a,mid){const sv=svRead(a);if(!sv||!sv.data||!sv.data.chars)return null;for(const k in sv.data.chars){const ch=sv.data.chars[k];if(ch&&ch.mkid===mid)return{k,ch}}return null}
 /* ===== v657 ลบบัญชี (เจ้าของลบเอง / ผู้ดูแลลบ): เซฟ + สำรอง · ของในตลาด/ยอดขายค้าง · กล่องจดหมาย · ชื่อที่จอง · แถวอันดับ · การผูก Google ===== */
-function accWipe(a,why){const A=ACCS[a];if(!A)return{err:'ไม่พบบัญชี'};const sv=svRead(a),mids=new Set(),ids=new Set();let n=0;
+function accWipe(a,why){if(savingAccounts.has(a))return{err:'busy'};const A=ACCS[a];if(!A)return{err:'ไม่พบบัญชี'};const sv=svRead(a),mids=new Set(),ids=new Set();let n=0;
   try{for(const k in sv.data.chars){const ch=sv.data.chars[k];if(!ch)continue;n++;if(typeof ch.mkid==='string'&&ch.mkid)mids.add(ch.mkid);if(ch.nm)ids.add(lbId({n:ch.nm,c:ch.cls}))}}catch(e){}
   try{for(const m in (MK.own||{}))if(MK.own[m]===a)mids.add(m)}catch(e){}
   let mk=0;try{const us=new Set([...mids].map(m=>'m:'+m)),b=MK.L.length;MK.L=MK.L.filter(x=>!us.has(x.u));mk=b-MK.L.length;us.forEach(u=>{delete MK.sales[u];delete MK.ret[u]});if(MK.own)mids.forEach(m=>delete MK.own[m]);mkDirty=true}catch(e){}
   try{mids.forEach(m=>{delete ML.b[m];if(ML.tk)delete ML.tk[m]});mlDirty=true}catch(e){}
   try{for(const k in NM)if(mids.has(NM[k].mid))delete NM[k];nmDirty=true}catch(e){}
   try{if(ids.size){for(const k in LB)LB[k]=LB[k].filter(r=>!ids.has(lbId(r)));lbDirty=true}}catch(e){}
-  const f=svPath(a);for(const x of[f,f+'.bak',f+'.tmp'])try{fs.unlinkSync(x)}catch(e){}
-  try{if(A.g)GSUB.delete(A.g)}catch(e){}delete ACCS[a];accDirty=true;console.log('🗑️ ลบบัญชี ('+why+'): '+a+' · ตัวละคร '+n+' · ของในตลาด '+mk);return{ok:1,n,mk}}
+  try{storage.remove(svPath(a))}catch(e){return{err:'disk'}}
+  try{if(A.g)GSUB.delete(A.g)}catch(e){}delete ACCS[a];ACLAST.delete(a);if(!persistAccounts())return{err:'disk'};console.log('🗑️ ลบบัญชี ('+why+'): '+a+' · ตัวละคร '+n+' · ของในตลาด '+mk);return{ok:1,n,mk}}
 function accAdmin(act,q){const a=accName(String(q.a||'').toLowerCase().trim());if(!a||!ACCS[a])return{err:'ไม่พบบัญชี'};const A=ACCS[a];
   if(act==='accpin'){if(!accPinOk(String(q.pin||'')))return{err:'PIN ต้อง 4-32 ตัว'};A.s=crypto.randomBytes(12).toString('hex');A.h=accHash(String(q.pin),A.s);delete A.np;A.tk=[];accDirty=true;console.log('รีเซ็ต PIN: '+a);return{ok:1}}
-  if(act==='accbak'){const f=svPath(a);try{const b=JSON.parse(fs.readFileSync(f+'.bak','utf8'));const sv=svRead(a);b.rev=(sv?sv.rev|0:0)+1;b.at=Date.now();fs.writeFileSync(f,JSON.stringify(b));const s=svSum(b.data);A.n=s.n;A.lv=s.l;accDirty=true;return{ok:1,n:s.n}}catch(e){return{err:'ไม่มีไฟล์สำรอง'}}}
+  if(act==='accbak'){if(savingAccounts.has(a))return{err:'busy'};const f=svPath(a);try{const b=JSON.parse(fs.readFileSync(f+'.bak','utf8'));const sv=svRead(a);b.rev=(sv?sv.rev|0:0)+1;b.at=Date.now();if(!storage.validSave(b))return{err:'disk'};storage.write(f,b);const s=svSum(b.data);A.n=s.n;A.lv=s.l;accDirty=true;return{ok:1,n:s.n}}catch(e){return{err:'ไม่มีไฟล์สำรอง'}}}
   if(act==='accmod'){const op=String(q.op||'');
     if(op==='clear'){A.fo=0;(A.fl||[]).forEach(f=>f.ok=1)}
     else if(op==='mkban')A.mkban=1;else if(op==='mkunban')delete A.mkban;
@@ -714,7 +723,7 @@ function adminData(){const now=Date.now(),pl=[];
   const lbc={ban:Object.values(LBC.ban),rej:LBC.rej.slice(0,20)};
   let disk=null;try{if(fs.statfsSync){const f=fs.statfsSync(DATA_DIR);disk={free:f.bavail*f.bsize,total:f.blocks*f.bsize}}}catch(e){}
   const mem=process.memoryUsage();
-  return{now,online:pl.length,conn:clients.size,max:MAX,players:pl,byMap:countByMap,peak:ST.peak,today:{peak:today.peak,u:today.u.length,min:today.min,sess:today.sess,full:today.full|0},hours,days,samples:ST.s,
+  return{storage:{sameDisk:storage.sameDisk,separateDataDevice:storage.mounted},now,online:pl.length,conn:clients.size,max:MAX,players:pl,byMap:countByMap,peak:ST.peak,today:{peak:today.peak,u:today.u.length,min:today.min,sess:today.sess,full:today.full|0},hours,days,samples:ST.s,
     mk,ml:{box:Object.keys(ML.b).length,n:Object.values(ML.b).reduce((a,v)=>a+v.length,0),att:Object.values(ML.b).reduce((a,v)=>a+v.filter(x=>x.a||x.g>0).length,0)},mvp:mvTable(),lb,lbc,acc:accTable(),chat:{n:CHL.length,today:CHL.filter(x=>dayKey(x.at)===dayKey(now)).length},srv:{up:Math.round(process.uptime()),rss:mem.rss,heap:mem.heapUsed,cpu:Math.round(cpuPct*10)/10,bw:Math.round(bwRate),msg:Math.round(msgRate),node:process.version,names:Object.keys(NM).length,dataDir:DATA_DIR,persist:!!process.env.DATA_DIR,disk}}}
 function adminRoute(req,res){const H={'Cache-Control':'no-store','X-Robots-Tag':'noindex','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};
   if(req.url==='/admin'||req.url==='/admin/'){return fs.readFile(path.join(__dirname,'admin.html'),(e,b)=>{if(e){res.writeHead(404,H);return res.end('missing admin.html')}res.writeHead(200,Object.assign({'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:"},H));res.end(b)})}
@@ -773,7 +782,9 @@ function chatQuery(q){const n=Math.max(1,Math.min(500,+q.get('n')||150)),before=
   const out=[];for(let i=CHL.length-1;i>=0&&out.length<n;i--){const x=CHL[i];if(x.at>=before)continue;if(s&&!(x.t.toLowerCase().includes(s)||x.n.toLowerCase().includes(s)))continue;out.push(x)}
   return{items:out,total:CHL.length,more:out.length===n}}
 function stats(){return{clients:clients.size,countByMap,bytesOut,msgsOut,uptime:Math.round(process.uptime())}}
-function flushAll(){try{wjSync(ACF,ACCS)}catch(e){}try{wjSync(CHF,CHL)}catch(e){}try{wjSync(LBCF,LBC)}catch(e){}try{wjSync(NMF,NM)}catch(e){}try{wjSync(STF,ST)}catch(e){}wjSync(LBF,LB);{const o={};for(const k in MV){const v=MV[k];o[k]={next:v.next,k:v.k,last:v.last}}wjSync(MVF,o)}wjSync(MKF,MK);try{wjSync(GDF,GD)}catch(e){}try{wjSync(MLF,ML)}catch(e){}}
-for(const sig of['SIGTERM','SIGINT'])process.on(sig,()=>{console.log('ปิดเซิร์ฟเวอร์: บันทึกข้อมูล...');flushAll();process.exit(0)});
+function flushAll(){persistAccounts();try{wjSync(CHF,CHL)}catch(e){}try{wjSync(LBCF,LBC)}catch(e){}try{wjSync(NMF,NM)}catch(e){}try{wjSync(STF,ST)}catch(e){}wjSync(LBF,LB);{const o={};for(const k in MV){const v=MV[k];o[k]={next:v.next,k:v.k,last:v.last}}wjSync(MVF,o)}wjSync(MKF,MK);try{wjSync(GDF,GD)}catch(e){}try{wjSync(MLF,ML)}catch(e){}}
+for(const sig of['SIGTERM','SIGINT'])process.on(sig,()=>{console.log('ปิดเซิร์ฟเวอร์: บันทึกข้อมูล...');server.close();
+  const drain=()=>{if(savingAccounts.size)return setTimeout(drain,20);flushAll();process.exit(0)};
+  drain()});
 process.on('uncaughtException',e=>{console.error('uncaught (เซิร์ฟเวอร์ยังทำงานต่อ):',e&&e.stack||e)});
 server.listen(PORT,()=>console.log('listening on '+PORT+' (สูงสุด '+MAX+' คน)'));

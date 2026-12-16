@@ -105,7 +105,9 @@ const Commander = (()=>{
   const notifyLead=15*60000;
   const nine=fn=>Array.from({length:9},(_,j)=>fn(j));
   const position=j=>Number.isInteger(j)&&j>=0&&j<9;
-  const away=(s,i)=>!!s.until&&s.team.includes(i);
+  // Rewards stay claimable, but guard availability is evaluated at the raid timestamp.
+  const away=(s,i,at=Date.now())=>s.until>at&&s.team.includes(i);
+  const raidPercent=tier=>100+12*((amt(tier,5)||1)-1);
   const preferred=i=>[0,0,2,2,2,1,1,1,1][heroes[i].job];
   function formation(ids,xp){
     const taken=new Set();
@@ -117,18 +119,18 @@ const Commander = (()=>{
   }
   function guardClean(v,xp){
     const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
-      at:amt(b.at,Number.MAX_SAFE_INTEGER),help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
+      at:amt(b.at,Number.MAX_SAFE_INTEGER),tier:amt(b.tier,5)||1,help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
       units:nine(j=>{
         const u=b.units[j];
-        return valid(u?.i)?{i:u.i,p:amt(u.p,99999),style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
+        return valid(u?.i)?{i:u.i,p:amt(u.p,99999),star:amt(u.star,6)||1,style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
       })
     })):[];
     return {grid:formation(v?.grid,xp),next:amt(v?.next,Number.MAX_SAFE_INTEGER),logs,
       pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
   }
   function muster(s,at,help=0){
-    return {at,help,fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i)?null:{i,p:stats(s,i).power,style:s.kit[i].slice()})}
+    return {at,help,tier:s.camp.levels[0],fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
   }
   // A report holds only the deployed units as they were when the wave started.
   // Each lane takes its own hits, then overflow passes through the common wall to the gate.
@@ -148,7 +150,7 @@ const Commander = (()=>{
       const before=[wall,gate],skill=b.help&&n%5===0?b.help:0;
       const strikes=lanes.map((p,j)=>{
         const focus=b.week?giantAt(b.week)[1]:1;
-        const target=Math.round(base*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
+        const target=Math.round(base*(b.week?1:raidPercent(b.tier)/100)*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
         const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0));
         score+=Math.min(target,attack);
         const leak=Math.max(0,target-attack);
@@ -262,11 +264,11 @@ const Commander = (()=>{
     }else if(op==='formation'){
       if(!Array.isArray(cmd.grid)||cmd.grid.length!==9)return {err:'grid'};
       const grid=formation(cmd.grid,s.xp);
-      if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i)&&s.guard.grid[j]!==i))return {err:'grid'};
+      if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i,now)&&s.guard.grid[j]!==i))return {err:'grid'};
       s.guard.grid=grid
     }else if(op==='defend'){
       const d=s.guard;
-      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i)))return {err:'raid'};
+      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i,now)))return {err:'raid'};
       resolveRaid(s,now,id);d.next=(d.next||now)+round
     }else if(op==='spoils'){
       const d=s.guard;
@@ -328,6 +330,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

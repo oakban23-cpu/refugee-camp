@@ -41,6 +41,7 @@ def exercise(p):
     click('site',6)
     click('ask',6)
     click('build',6)
+    assert p.evaluate('HeroCamp.construction.id===6 && HeroCamp.construction.level===1')
     print('Built farm and wall')
     tab(7)
     click('ask',0)

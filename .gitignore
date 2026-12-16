@@ -1,2 +1,6 @@
 dev/tests/__pycache__/
 dev/tests/data*/
+
+/accounts.json*
+/saves/
+/.backups/

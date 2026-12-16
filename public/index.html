@@ -749,6 +749,10 @@ body #ov[data-k="story"] .pn.journal .jr-tabs{display:grid!important;grid-templa
 <style>
 #hq nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 #hq nav button{font-size:clamp(11px,3vw,13px)!important;padding:4px 0!important}
+#hq .vClimate{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:4px 0 8px}
+#hq .vClimate small{flex:1;white-space:nowrap;color:#ffe2a3;font-size:12px}
+#hq .vClimate select{width:auto;min-width:0;max-width:42%;font:inherit;font-size:12px;background:#142339;color:#fff2d0;border:1px solid #896f49;border-radius:7px;padding:5px 2px}
+#hq .vMap button.vSite:not([data-id="6"]) span{position:absolute;top:10%}
 #hq .vMap{position:relative;width:100%;aspect-ratio:520/372;isolation:isolate;border:1px solid #a0834a;border-radius:12px;overflow:hidden}
 #hq .vMap button.vSite{position:absolute;transform:translate(-50%,-75%);width:30%;height:21%;padding:0!important;border:none!important;background:transparent!important;display:flex;align-items:end;justify-content:center;min-height:0;box-shadow:none!important}
 #hq .vMap button.vSite span{font-size:clamp(10px,2.8vw,13px);border:1px solid #c6a36b;border-radius:7px;background:#101a2bee;line-height:1.6;padding:1px 5px;color:#ffedcc;white-space:nowrap}
@@ -40461,7 +40465,9 @@ const Commander = (()=>{
   const notifyLead=15*60000;
   const nine=fn=>Array.from({length:9},(_,j)=>fn(j));
   const position=j=>Number.isInteger(j)&&j>=0&&j<9;
-  const away=(s,i)=>!!s.until&&s.team.includes(i);
+  // Rewards stay claimable, but guard availability is evaluated at the raid timestamp.
+  const away=(s,i,at=Date.now())=>s.until>at&&s.team.includes(i);
+  const raidPercent=tier=>100+12*((amt(tier,5)||1)-1);
   const preferred=i=>[0,0,2,2,2,1,1,1,1][heroes[i].job];
   function formation(ids,xp){
     const taken=new Set();
@@ -40473,18 +40479,18 @@ const Commander = (()=>{
   }
   function guardClean(v,xp){
     const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
-      at:amt(b.at,Number.MAX_SAFE_INTEGER),help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
+      at:amt(b.at,Number.MAX_SAFE_INTEGER),tier:amt(b.tier,5)||1,help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
       units:nine(j=>{
         const u=b.units[j];
-        return valid(u?.i)?{i:u.i,p:amt(u.p,99999),style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
+        return valid(u?.i)?{i:u.i,p:amt(u.p,99999),star:amt(u.star,6)||1,style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
       })
     })):[];
     return {grid:formation(v?.grid,xp),next:amt(v?.next,Number.MAX_SAFE_INTEGER),logs,
       pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
   }
   function muster(s,at,help=0){
-    return {at,help,fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i)?null:{i,p:stats(s,i).power,style:s.kit[i].slice()})}
+    return {at,help,tier:s.camp.levels[0],fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
   }
   // A report holds only the deployed units as they were when the wave started.
   // Each lane takes its own hits, then overflow passes through the common wall to the gate.
@@ -40504,7 +40510,7 @@ const Commander = (()=>{
       const before=[wall,gate],skill=b.help&&n%5===0?b.help:0;
       const strikes=lanes.map((p,j)=>{
         const focus=b.week?giantAt(b.week)[1]:1;
-        const target=Math.round(base*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
+        const target=Math.round(base*(b.week?1:raidPercent(b.tier)/100)*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
         const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0));
         score+=Math.min(target,attack);
         const leak=Math.max(0,target-attack);
@@ -40618,11 +40624,11 @@ const Commander = (()=>{
     }else if(op==='formation'){
       if(!Array.isArray(cmd.grid)||cmd.grid.length!==9)return {err:'grid'};
       const grid=formation(cmd.grid,s.xp);
-      if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i)&&s.guard.grid[j]!==i))return {err:'grid'};
+      if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i,now)&&s.guard.grid[j]!==i))return {err:'grid'};
       s.guard.grid=grid
     }else if(op==='defend'){
       const d=s.guard;
-      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i)))return {err:'raid'};
+      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i,now)))return {err:'raid'};
       resolveRaid(s,now,id);d.next=(d.next||now)+round
     }else if(op==='spoils'){
       const d=s.guard;
@@ -40684,12 +40690,12 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;
 const HeroCamp={tab:0,confirm:null,busy:false,offset:0};
 const hqNow=()=>Date.now()+HeroCamp.offset;
-const hqMsg={hall:'ตรวจสอบระดับอาคารกับศาลากลาง',material:'ไม้หรือหินไม่พอ',materialCap:'ทรัพยากรเต็มแล้ว',emptyFarm:'ยังไม่มีผลผลิต',forge:'ตรวจระดับโรงตีเหล็กและของในคลัง',week:'หมดสิทธิ์หรือเข้าสัปดาห์ใหม่แล้ว',noTeam:'บันทึกกองป้องกันที่พร้อมรบก่อน',grid:'ตรวจสอบตำแหน่งฮีโร่อีกครั้ง',raid:'ยังไม่ถึงเวลา หรือไม่มีฮีโร่พร้อมรบ',empty:'ไม่มีรางวัลค้างรับ',cap:'ทองหรือเศษดาวเต็ม',gear:'ตรวจสอบอุปกรณ์ในคลังอีกครั้ง',dust:'เศษดาวไม่พอหรือดาวเต็มแล้ว',expired:'โรงเตี๊ยมเปลี่ยนรายชื่อแล้ว',gold:'ทองไม่พอ',duplicate:'ฮีโร่คนนี้อยู่ในค่ายแล้ว',locked:'ตรวจสอบเวลาและทีมฝึกอีกครั้ง',full:'ทีมเต็มแล้ว กรุณานำสมาชิกออกก่อน',stale:'ปรับข้อมูลตามเซิร์ฟเวอร์แล้ว โปรดลองอีกครั้ง',fast:'รอสักครู่แล้วลองอีกครั้ง',rev:'ข้อมูลเปลี่ยนไป กรุณาเข้าเกมใหม่'};
+const hqMsg={invalidSave:'ตรวจสอบทอง EXP และอุปกรณ์ก่อนบันทึก',disk:'อ่านหรือเขียนเซฟไม่ได้ โปรดลองอีกครั้ง',hall:'ตรวจสอบระดับอาคารกับศาลากลาง',material:'ไม้หรือหินไม่พอ',materialCap:'ทรัพยากรเต็มแล้ว',emptyFarm:'ยังไม่มีผลผลิต',forge:'ตรวจระดับโรงตีเหล็กและของในคลัง',week:'หมดสิทธิ์หรือเข้าสัปดาห์ใหม่แล้ว',noTeam:'บันทึกกองป้องกันที่พร้อมรบก่อน',grid:'ตรวจสอบตำแหน่งฮีโร่อีกครั้ง',raid:'ยังไม่ถึงเวลา หรือไม่มีฮีโร่พร้อมรบ',empty:'ไม่มีรางวัลค้างรับ',cap:'ทองหรือเศษดาวเต็ม',gear:'ตรวจสอบอุปกรณ์ในคลังอีกครั้ง',dust:'เศษดาวไม่พอหรือดาวเต็มแล้ว',expired:'โรงเตี๊ยมเปลี่ยนรายชื่อแล้ว',gold:'ทองไม่พอ',duplicate:'ฮีโร่คนนี้อยู่ในค่ายแล้ว',locked:'ตรวจสอบเวลาและทีมฝึกอีกครั้ง',full:'ทีมเต็มแล้ว กรุณานำสมาชิกออกก่อน',stale:'ปรับข้อมูลตามเซิร์ฟเวอร์แล้ว โปรดลองอีกครั้ง',fast:'รอสักครู่แล้วลองอีกครั้ง',rev:'ข้อมูลเปลี่ยนไป กรุณาเข้าเกมใหม่'};
 function hqActive(){return !ov.hidden&&ov.dataset.k==='commander'&&$('hq')}
 $('hqOpen').onclick=async()=>{
  if(!me.cls||!run)return;
@@ -40783,11 +40789,253 @@ async function hqOrder(op,id){
   if(saveMode==='off'&&!ACC){if(backup)Object.assign(me,backup);else{me.hq=old;me.gold+=result.cost-(result.bounty?.gold||0);HeroCamp.film=null}throw Error('disk')}
   msg=op==='hire'?Commander.heroes[id].name+' เข้าร่วมค่ายแล้ว':op==='train'?'เริ่มฝึกแล้ว ออกจากเกมได้':op==='claim'?'รับ EXP ฝึกซ้อมแล้ว':'จัดทีมเรียบร้อย';
   msg=({build:'พัฒนาอาคารแล้ว',harvest:'เก็บไม้และหินแล้ว',forge:'หลอมอุปกรณ์สำเร็จ',weekly:'ศึกประจำสัปดาห์',formation:'บันทึกแนวป้องกันแล้ว',defend:'ศึกป้องกันค่าย',spoils:'รับรางวัลป้องกันค่ายแล้ว',star:'อัปดาวสำเร็จ',wear:'สวมใส่แล้ว',remove:'คืนอุปกรณ์เข้าคลังแล้ว',collect:'รับรางวัลแล้ว',depart:'ออกเดินทางแล้ว ออกจากเกมได้'})[op]||msg;
+  if(op==='build')HeroCamp.construction={id,slot:me.slot,level:me.hq.camp.levels[id],at:performance.now()/1000};
   if(op==='depart'){HeroCamp.tab=3;ov.scrollTop=0}
   bars()
  }catch(e){msg=hqMsg[e.message]||'บันทึกไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและเข้าเกมใหม่'}
  finally{HeroCamp.busy=false;if(hqActive())hqView(msg)}
 }
+// Camp life is a visual layer. All task timers and rewards stay in Commander.
+const campMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const campSkies=['ฟ้าใส','ฝน','ใบไม้ปลิว','หมอก','ผีเสื้อ','หิมะ'];
+function campClimate(now){
+ const d=new Date(now+7*3600000),k=Math.floor(d.getTime()/86400000);
+ const h=HeroCamp.hour??(d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600);
+ const w=HeroCamp.sky??(hseed('camp'+k)+Math.floor(now/1200000))%6;
+ return {h,w,k,wd:d.getUTCDay(),dark:Math.min(1,Math.max(0,(6.5-h)/1.5,(h-18)/1.5))}
+}
+function campControls(){
+ const option=(a,v)=>a.map(([k,n])=>'<option value="'+k+'"'+(String(v??'')===String(k)?' selected':'')+'>'+n+'</option>').join('');
+ return '<div class="vClimate"><small id="campClock"></small><select aria-label="แสงในค่าย" id="campHour">'+
+ option([['','เวลาจริง'],[6,'เช้า'],[12,'กลางวัน'],[18.5,'เย็น'],[22,'กลางคืน']],HeroCamp.hour)+
+ '</select><select aria-label="อากาศในค่าย" id="campSky">'+option([['','อัตโนมัติ'],...campSkies.map((n,i)=>[i,n])],HeroCamp.sky)+'</select></div>'
+}
+function campGlow(x,y,r,color){
+ const grad=g.createRadialGradient(x,y,0,x,y,r);
+ grad.addColorStop(0,color);grad.addColorStop(1,'transparent');
+ g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2)
+}
+function campFlurry(w,h,t,kind){
+ const n=LOWQ?24:72;
+ g.save();
+ if(kind===1){
+  g.fillStyle='#1b365638';g.fillRect(0,0,w,h);
+  g.strokeStyle='#c5edff9e';g.lineWidth=1;g.beginPath();
+  for(let i=0;i<n*2;i++){
+   const x=(i*109.1+t*51)%w,y=(i*43.3+t*(270+i%3*60))%h;
+   g.moveTo(x,y);g.lineTo(x-2,y+8)
+  }
+  g.stroke()
+ }else if(kind===3){
+  g.fillStyle='#dfebf626';g.fillRect(0,0,w,h);
+  g.scale(1,.42);
+  for(let i=0;i<7;i++)campGlow((i*153+t*(9+i))%(w+300)-150,(i*79%h)*2.38,158,'#eefaff70')
+ }else if(kind===5||kind===2||kind===4){
+  const snow=kind===5;
+  if(snow){g.fillStyle='#c8eaff10';g.fillRect(0,0,w,h)}
+  for(let i=0;i<(snow?n:kind===4?5:13);i++){
+   const x=(i*151.2+t*(snow?9:25))%(w+24)-12+Math.sin(i+t)*9;
+   const y=kind===4?h*.66+Math.sin(t+i*13)*h*.19:(i*73+t*(16+i%5*4))%(h+10)-5;
+   g.save();g.translate(x,y);
+   if(snow)cpE(0,0,.75+i%3*.48,.75+i%3*.48,'#f7fcffde');
+   else if(kind===2){g.rotate(t*2+i);cpE(0,0,3.8,1.6,['#f4b340','#d56936','#ea9640'][i%3])}
+   else for(const f of [-1,1])cpE(f*1.8,0,1.3+Math.sin(t*10)*.8,2.5,i%2?'#fee682':'#99f3ff');
+   g.restore()
+  }
+ }
+ g.restore()
+}
+function campRegalia(star,t){
+ if(star<2)return;
+ const col=['','','#8adaba','#70cafa','#c494ff','#ffd06b','#fff39c'][star];
+ g.save();
+ if(star>=2)campGlow(0,-4,24+star,col+'9f');
+ for(const f of [-1,1]){
+  g.save();g.scale(f,1);
+  g.fillStyle=col;g.strokeStyle='#302038';g.lineWidth=.85;
+  g.beginPath();g.moveTo(3,-6);g.lineTo(11,-9);g.lineTo(11+star,12);g.lineTo(4,9);g.closePath();g.fill();g.stroke();
+  if(star>=4){
+   g.rotate(Math.sin(t*3)*.06);
+   for(let i=0;i<star-2;i++){
+    g.fillStyle=i%2?'#fff4cf':col;
+    g.beginPath();g.moveTo(6,1+i*2);g.quadraticCurveTo(14,-6,16+star-i,-17+i*6);
+    g.quadraticCurveTo(23-i,-5+i*4,6,4+i*2);g.fill();g.stroke()
+   }
+  }
+  g.restore()
+ }
+ if(star>=5){
+  g.strokeStyle=col;g.lineWidth=1.5;
+  g.beginPath();g.ellipse(0,-26+Math.sin(t*2),10,2.5,0,0,7);g.stroke()
+ }
+ if(star===6)for(let i=0;i<5;i++){
+  const a=i*1.257+t;
+  cpE(Math.sin(a)*22,Math.cos(a)*15-5,1.3,1.3,'#fff8b4')
+ }
+ g.restore()
+}
+function campResident(i,x,y,face,moving,work,t,scale){
+ const old=[CHA,CHS,CHE,DC3],{cls,gear,branch,reborn}=hqLook(i);
+ g.save();
+ try{
+  g.translate(x,y);g.scale(scale,scale);cpShadow(0,0,13);g.translate(0,-15);
+  const swing=(t*1.32+i)%1,bend=work?Math.pow(Math.sin(swing*Math.PI),4):0;
+  g.rotate(face*bend*.14);
+  campRegalia(me.hq.stars[i],t);
+  CHA={mv:moving?1:0,fx:face,cast:null,it:0};CHS={h:0,c:0};CHE=null;DC3=reborn;
+  drawChar(0,0,cls,face,moving?t*8+i:0,lkc(gear.h),t,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,work===4?bend*.24:0,gear);
+  if(!work)return;
+  g.scale(face,1);
+  if(work===10||work===5||work===8){
+   g.save();g.translate(8,0);g.rotate(-.55+2*bend);
+   g.fillStyle='#56301f';g.fillRect(-1.8,-18,3.6,22);g.fillStyle='#eba961';g.fillRect(-1,-16,1,19);
+   g.fillStyle=work===8?'#b5db8e':'#dfedf5';g.strokeStyle='#393747';g.lineWidth=1;
+   g.beginPath();g.moveTo(-3,-19);g.lineTo(7,-21);g.lineTo(7,-13);g.lineTo(-3,-15);g.closePath();g.fill();g.stroke();g.restore()
+  }else if(work===4){
+   g.strokeStyle='#ffec9c';g.lineWidth=2*bend;g.globalAlpha=bend;
+   g.beginPath();g.arc(4,-2,20,-1.6,.8);g.stroke();g.globalAlpha=1
+  }else if(work===3||work===7){
+   campGlow(14,-6,14,work===3?'#74ffae':'#b8a0ff');
+   g.fillStyle='#fff';g.fillRect(10,-7,8,2);g.fillRect(13,-10,2,8)
+  }else{
+   g.fillStyle='#78442a';g.fillRect(7,-4,14,12);g.fillStyle='#f1b763';g.fillRect(8,-3,12,3);g.fillRect(13,-3,2,10)
+  }
+  if(swing>.44&&swing<.8&&[4,5,8,10].includes(work))for(let j=0;j<5;j++){
+   const p=(swing-.44)/.36;
+   cpE(20+(j-2)*p*7,3-Math.sin(p*3)*(7+j*2),1.6,.85,work===10?'#fcc379':'#fff596')
+  }
+ }finally{g.restore();[CHA,CHS,CHE,DC3]=old}
+}
+function campRoster(s,now,limit){
+ const onDuty=[],free=[];
+ for(const key of Object.keys(s.xp)){
+  const i=+key;
+  if(Commander.away(s,i,now)){if(s.trip===null)onDuty.push(i)}
+  else free.push(i)
+ }
+ const offset=free.length+onDuty.length<=limit?0:Math.floor(now/60000)%Math.max(1,free.length);
+ return onDuty.concat(free.slice(offset),free.slice(0,offset)).slice(0,limit)
+}
+// Walk out, stop at the work station, then return on the same road.
+function campWalk(t,distance){
+ const step=distance/30,p=t%(step*2+9);
+ if(p<step)return [p/step,1,0];
+ if(p<step+7)return [1,0,1];
+ if(p<step*2+7)return [1-(p-step-7)/step,-1,0];
+ return [0,0,0]
+}
+function campFieldHeroes(P,t){
+ const s=me.hq;
+ if(!s?.stars||!s.camp||!ov.hidden||!Object.keys(s.xp).length)return;
+ const now=hqNow(),ids=campRoster(s,now,LOWQ?3:6);
+ const lanes=[[90,-23,335,-23,4],[-86,19,-308,19,10],[36,97,36,300,9],[-34,-98,-34,-325,7],
+ [150,-40,292,-209,5],[-60,100,-130,269,8],[-106,-26,-278,-26,1],[68,94,68,220,6]];
+ ids.forEach((i,j)=>{
+  let [x,y,X,Y,job]=lanes[j];
+  const train=Commander.away(s,i,now);
+  if(train){x=X=126+j*42;y=Y=-36;job=4}
+  const [u,dir,at]=train?[1,0,1]:campWalk(t+j*3.8,Math.hypot(X-x,Y-y));
+  const px=x+(X-x)*u,py=y+(Y-y)*u;
+  if(px+CX<cam.x-42||py+CY<cam.y-42||px+CX>cam.x+W+42||py+CY>cam.y+H+65)return;
+  const work=at&&(job===10||s.camp.levels[job])?job:0;
+  P.push([px,py,{dr:()=>campResident(i,px,py,(X<x?-1:1)*(dir||1),!!dir,work,t,1)}])
+ })
+}
+function campTalk(t,sky,small){
+ const phase=t%18,u=Math.min(1,phase/4,(18-phase)/4),walk=u<1;
+ const x=small?300:335,y=small?107:234;
+ for(const sign of [-1,1]){
+  const px=x+sign*(13+(1-u)*43);
+  campFolk(px,y-12,{run:walk,f:phase>14?sign:-sign,c:sign<0?'#4e8491':'#ba5b46',hat:sign<0?'#e9bc6c':null,hair:'#4d271f',arm:walk?0:-1+Math.sin(t*4)*.35,k:sign},t)
+ }
+ if(walk||small||phase>13.5)return;
+ const lines=[['ไปฝึกกันไหม','เจอกันที่สนามนะ'],['ฝนมาแล้ว!','รีบเก็บฟืนกัน'],['ใบไม้เต็มลานเลย','ข้าจะช่วยกวาด'],['หมอกลงแล้ว','จุดโคมกันเถอะ'],['เห็นผีเสื้อไหม','ตรงสวนไงล่ะ'],['หิมะตกแล้ว!','มาผิงไฟกันเถอะ']];
+ const reply=phase>=8.75,text=lines[sky][+reply],bx=x+(reply?14:-14);
+ g.save();g.font='bold 14px sans-serif';g.textAlign='center';g.fillStyle='#fff3d8';
+ const w=g.measureText(text).width+18;
+ g.beginPath();g.roundRect(bx-w/2,y-71,w,25,9);g.fill();g.strokeStyle='#65432b';g.lineWidth=1;g.stroke();
+ g.beginPath();g.moveTo(bx-5,y-47);g.lineTo(bx,y-40);g.lineTo(bx+5,y-47);g.fill();
+ g.fillStyle='#382e32';g.fillText(text,bx,y-53);g.restore()
+}
+function campBuildFx(t){
+ const fx=HeroCamp.construction;
+ if(!fx||fx.slot!==me.slot)return;
+ const p=(t-fx.at)/2.5;
+ if(p<0||p>=1)return;
+ const [x,y]=hqSites[fx.id];
+ g.save();g.translate(x,y-15);g.globalAlpha=Math.min(1,4*(1-p));
+ campGlow(0,-12,71,'#ffd35dad');
+ g.strokeStyle='#ffed99';g.lineWidth=2*(1-p)+.5;
+ g.beginPath();g.ellipse(0,3,30+39*p,8+12*p,0,0,7);g.stroke();
+ for(let j=0;j<28;j++){
+  const q=(p+j/28)%1;
+  g.fillStyle=j%2?'#fff7af':'#ffc148';
+  g.fillRect(Math.sin(j*123)*50,-q*(40+j),2,4)
+ }
+ g.font='bold 16px sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#482512';g.fillStyle='#fff4bc';
+ const text=fx.level===1?'สร้างสำเร็จ':'ระดับ '+fx.level;
+ g.strokeText(text,0,14-p*10);g.fillText(text,0,14-p*10);g.restore()
+}
+function campVillage(cv,small=false){
+ const bg=document.createElement('canvas'),s=me.hq,w=cv.width/2,h=cv.height/2;
+ bg.width=cv.width;bg.height=cv.height;bg.getContext('2d').drawImage(cv,0,0);
+ const c=cv.getContext('2d'),lv=s.camp.levels;
+ const stops=[[316,115,395,115,4],[151,117,54,117,10],[339,315,408,315,8],[168,312,111,312,5],
+  [446,115,485,115,3],[145,217,76,217,1],[186,311,236,311,9],[189,116,245,116,7],[163,220,230,220,9],[404,215,463,215,4]];
+ const lamps=small?[[142,86],[320,89]]:[168,350].flatMap(x=>[88,186,283].map(y=>[x,y-15]));
+ let last=-1000;
+ function paint(ms){
+  if(!cv.isConnected||!hqActive()||me.hq!==s)return;
+  const still=campMotion.matches;
+  if(!document.hidden&&ms-last>=(still?1000:LOWQ?125:66)){
+   last=ms;
+   const t=still?6:ms/1000,now=hqNow(),D=campClimate(now),prev=g;
+   const clock=$('campClock');
+   if(clock){
+    const label=(D.dark>.6?'☾ ':'☀ ')+[Math.floor(D.h),Math.floor(D.h*60+1e-6)%60].map(v=>String(v).padStart(2,'0')).join(':')+' · '+campSkies[D.w];
+    if(clock.textContent!==label)clock.textContent=label
+   }
+   g=c;g.save();
+   try{
+    g.setTransform(2,0,0,2,0,0);g.drawImage(bg,0,0,w,h);
+    if(!small){
+     for(const [x,y] of [[29,124],[29,118]]){cpE(x,y,10,3,'#885334');cpE(x+8,y,3,3,'#e7ad69')}
+     cpDummy(418,120,t,true);
+     if(lv[5])campGlow(100,267,20+Math.sin(t*8)*3,'#ff9322aa')
+    }
+    const ids=campRoster(s,now,small?4:LOWQ?6:10);
+    const trainees=ids.filter(i=>Commander.away(s,i,now)).length;
+    const available=trainees?stops.filter(a=>a[1]!==115):stops;
+    const tasks=available.filter(a=>a[4]===10||lv[a[4]]).concat(available.filter(a=>a[4]!==10&&!lv[a[4]]));
+    const people=ids.slice(0,trainees+tasks.length).map((i,j)=>{
+     const train=Commander.away(s,i,now);
+     const k=j-trainees;
+     let [x,y,X,Y,job]=small?[30+k*104,105,100+k*104,105,0]:tasks[Math.max(0,k)];
+     if(train){x=X=small?331+(j%3)*31:371+(j%3)*46;y=Y=(small?83:109)+Math.floor(j/3)*(small?24:31);job=4}
+     const [u,dir,at]=train?[1,0,1]:campWalk(t+j*3.17,Math.hypot(X-x,Y-y));
+     const work=at&&(job===10||lv[job])?job:0;
+     return {i,x:x+(X-x)*u,y:y+(Y-y)*u,f:(X<x?-1:1)*(dir||1),move:!!dir,work}
+    });
+    for(const a of people.sort((a,b)=>a.y-b.y))campResident(a.i,a.x,a.y,a.f,a.move,a.work,t,small?1.04:.92);
+
+    if(D.h>16&&D.h<19.5||D.h>5&&D.h<7){g.fillStyle='#ff964928';g.fillRect(0,0,w,h)}
+    if(D.dark){
+     g.fillStyle='rgba(6,13,55,'+D.dark*.51+')';g.fillRect(0,0,w,h);
+     g.globalCompositeOperation='lighter';g.globalAlpha=D.dark;
+     for(const [x,y] of lamps){campGlow(x,y,42+Math.sin(t*4+x)*2,'#ff9d4066');cpE(x,y,2,3,'#fff1ac')}
+     if(!small)hqSites.forEach(([x,y],i)=>{if(lv[i])campGlow(x,y-23,36,'#ffb04552')});
+     g.globalCompositeOperation='source-over';g.globalAlpha=1
+    }
+    if(!small||!ids.length)campTalk(t,D.w,small);
+    campFlurry(w,h,t,D.w);
+    if(!small)campBuildFx(ms/1000)
+   }finally{g.restore();g=prev}
+  }
+  requestAnimationFrame(paint)
+ }
+ paint(performance.now())
+}
+
 function hqLook(i,style){
  const h=Commander.heroes[i],cls=['melee','melee','archer','mage','sup','assn','archer','melee','sup'][h.job];
  const kit=Array.isArray(style)?style:me.hq.kit[i]||[],branch=h.r?i%2+1:0;
@@ -40799,7 +41047,7 @@ function hqLook(i,style){
  return {cls,gear,branch,reborn:h.r>=4?branch:0}
 }
 function hqPortrait(i){
- const key=(me.hq.kit[i]||[]).slice(0,4).join('.');
+ const key=(me.hq.kit[i]||[]).slice(0,4).join('.')+'@'+me.hq.stars[i];
  if(!HeroCamp.icons)HeroCamp.icons={};
  if(HeroCamp.icons[i]?.key!==key){
   const {cls,gear,branch,reborn}=hqLook(i);
@@ -40807,7 +41055,7 @@ function hqPortrait(i){
   cv.width=152;cv.height=180;
   try{
    g=cv.getContext('2d');g.setTransform(2.9,0,0,2.9,73,123);
-   cpShadow(0,15,11);
+   cpShadow(0,15,11);campRegalia(me.hq.stars[i],1.2);
    DC3=reborn;
    drawChar(0,0,cls,1,0,lkc(gear.h),1.2,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,0,gear)
   }finally{g=old;DC3=rb}
@@ -40878,7 +41126,7 @@ function hqTrail(cv,s){
     const px=204-j*37+6*Math.sin(T+j)+(u>0&&u<1?Math.sin(u*Math.PI)*13:0);
     const py=106+(j%2?19:-7)+3*Math.cos(T+j);
     g.save();g.translate(px,py);g.scale(1.23,1.23);
-    cpShadow(0,15,13);DC3=reborn;
+    cpShadow(0,15,13);campRegalia(s.stars[s.team[j]],T);DC3=reborn;
     CHA={mv:u>0&&u<1?0:1,fx:1,cast:null,it:0};CHS={h:0,c:0};CHE=null;
     drawChar(0,0,cls,1,T*7+j,lkc(gear.h),T,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,u>0&&u<1?.18:0,gear);
     g.restore();
@@ -40954,6 +41202,7 @@ function hqReplay(cv,b){
     const shot=Math.max(0,Math.min(1,(p-.21-j*.012)*3.4));
     g.save();g.translate(x,y-6*Math.sin(shot*Math.PI));g.scale(1.1,1.1);
     CHA={mv:0,fx:1,cast:null,it:0};CHS={h:0,c:0};CHE=null;DC3=reborn;
+    campRegalia(b.units[j].star||1,t);
     drawChar(0,0,cls,1,0,lkc(gear.h),t,lkc(gear.b),lkc(gear.w),lkc(gear.a),branch,shot>0&&shot<1?.18:0,gear);g.restore();
     if(shot>0&&shot<1){
      const X=x+18*Math.sin(shot*Math.PI),Y=y-(y-70)*shot;
@@ -41109,7 +41358,7 @@ function hqView(msg=''){
     '<div class="exParty">'+s.team.map(hqPortrait).join('')+'</div></div></div>'+
     '<progress id="exBar" max="'+r.min*60000+'" value="'+Math.max(0,r.min*60000-s.until+now)+'"></progress>'+
     (HeroCamp.ready?deploy:'<div class="exNote">กลับถึงค่ายใน '+time(s.until)+' · ออกจากเกมได้</div>')+
-    '<small>ทีมจะว่างอีกครั้งเมื่อเปิดหีบรางวัล</small>'+
+    '<small>ครบเวลาแล้วจะกลับมาเฝ้าค่ายทันที เปิดหีบก่อนส่งทีมรอบใหม่</small>'+
     (HeroCamp.ready?'':'<canvas id="exTrail" width="800" height="352" aria-label="ภาพจำลองการต่อสู้ระหว่างทาง"></canvas><small>ภาพจำลองระหว่างทาง · สรุปผลเมื่อเปิดหีบ</small>')
   }
   if(s.until)return strip+'<p>ทีมอยู่ที่สนามฝึก กรุณารับ EXP หลังฝึกเสร็จก่อนออกเดินทาง</p>'+btn('tab','ไปสนามฝึก',0);
@@ -41148,7 +41397,7 @@ function hqView(msg=''){
   const action=tab===1?(have?btn('owned','อยู่ในค่ายแล้ว','',true):
    HeroCamp.confirm===i?'<div class="hqask">'+btn('cancel','ยกเลิก')+btn('hire','ยืนยัน '+money(p)+' ทอง',i,false,'gold')+'</div>':
    btn('ask',p?(p>me.gold?'ทองไม่พอ · ':'จ้าง · ')+money(p)+' ทอง':'จ้างฟรี',i,p>me.gold,'gold')):
-   btn('toggle',s.until?'ทีมติดภารกิจ':on?'นำออกจากทีม':'เข้าทีม',i,!!s.until||(!on&&s.team.length>=5),on?'':'gold');
+   btn('toggle',s.until?(HeroCamp.ready?'รอรับรางวัล':'ทีมติดภารกิจ'):on?'นำออกจากทีม':'เข้าทีม',i,!!s.until||(!on&&s.team.length>=5),on?'':'gold');
   return '<article style="--t:'+colors[h.r]+'"><div class="hqinfo">'+hqPortrait(i)+'<div>'+rank(i)+' <strong>'+h.name+'</strong><small>'+C.jobs[h.job]+' · Lv. '+C.level(s,i)+(have?' ★'+s.stars[i]:'')+'</small><small>พลัง '+money(a.power)+(on?' · ในทีม':'')+'</small></div></div>'+
    '<div class="hqstats"><span>HP '+money(a.hp)+'</span><span>ATK '+a.atk+'</span><span>DEF '+a.def+'</span></div>'+
    (tab===2?'<small>'+(s.xp[i]>=9900?'เลเวลสูงสุด':'EXP '+s.xp[i]%100+' / 100')+'</small>':'')+action+(tab===2?btn('detail','ดาวและอุปกรณ์',i,false,'exLink'):'')+'</article>'
@@ -41162,14 +41411,14 @@ function hqView(msg=''){
  const grid=HeroCamp.draft||d.grid;
  const selected=HeroCamp.picked;
  const dirty=grid.some((i,j)=>d.grid[j]!==i);
- const deployed=grid.filter(i=>i!==null&&!C.away(s,i));
+ const deployed=grid.filter(i=>i!==null&&!C.away(s,i,now));
  const saveLine=()=>{HeroCamp.picked=null;hqOrder('formation',0)};
  function guards(){
   if(!ids.length)return btn('tab','จ้างฮีโร่ก่อนจัดแนวรบ',1,false,'gold');
   const film=HeroCamp.film;
   if(film){
    const r=C.siege(film);
-   const source=film.week?'บอสประจำสัปดาห์':HeroCamp.practice?'ซ้อมรบ · ไม่มีรางวัล':film.help?'ร่วมรบ':'ป้องกันอัตโนมัติ';
+   const source=film.week?'บอสประจำสัปดาห์':(HeroCamp.practice?'ซ้อมฟรี':film.help?'ร่วมรบ':'อัตโนมัติ')+' · ศัตรู '+C.raidPercent(film.tier)+'%';
    return '<div class="hqrow"><strong>'+source+'</strong>'+btn('gBack',film.week?'ดูอันดับ':'กลับแนวรบ')+'</div>'+
     '<div class="gdStage"><div class="hqrow"><strong id="gdName"></strong><span id="gdCount"></span></div>'+
     '<canvas id="gdArena" width="840" height="640" aria-label="ภาพการป้องกันค่าย"></canvas>'+
@@ -41180,15 +41429,15 @@ function hqView(msg=''){
     '<div class="gdStrip">'+r.steps.map(a=>btn('gJump',a.n,a.n-1)).join('')+'</div><small>แตะหมายเลขเพื่อดูระลอกนั้นอีกครั้ง</small>'
   }
   const slot=(i,j)=>{
-   const away=i!==null&&C.away(s,i),right=i!==null&&C.preferred(i)===Math.floor(j/3);
+   const away=i!==null&&C.away(s,i,now),right=i!==null&&C.preferred(i)===Math.floor(j/3);
    return btn('gSlot',i===null?'＋':hqPortrait(i)+'<small>'+C.heroes[i].name+'</small><em>'+(away?'ไม่อยู่':right?'+25%':'')+'</em>',j,false,'gdSlot'+(i===selected&&i!==null?' gdPick':'')+(away?' gdAway':''))
   };
-  const cards=ids.filter(i=>!grid.includes(i)).map(i=>btn('gPick',hqPortrait(i)+'<small>'+C.heroes[i].name+'</small><small>'+(C.away(s,i)?'ติดภารกิจ':rows[C.preferred(i)]+' · '+C.stats(s,i).power)+'</small>',i,C.away(s,i),i===selected?'gdPick':'')).join('');
+  const cards=ids.filter(i=>!grid.includes(i)).map(i=>btn('gPick',hqPortrait(i)+'<small>'+C.heroes[i].name+'</small><small>'+(C.away(s,i,now)?'ติดภารกิจ':rows[C.preferred(i)]+' · '+C.stats(s,i).power)+'</small>',i,C.away(s,i,now),i===selected?'gdPick':'')).join('');
   const log=d.logs.map((b,j)=>{
    const r=C.siege(b);
    return '<div class="hqrow"><div><strong>'+(r.win?'ชนะ':'แพ้')+' · '+r.cleared+'/10</strong> '+(b.help?'ร่วมรบ':'อัตโนมัติ')+'<small>'+new Date(b.at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+r.gold+' ทอง · '+r.dust+' เศษดาว</small></div>'+btn('gWatch','ดูย้อนหลัง',j)+'</div>'
   }).join('');
-  return '<div class="hqrow"><strong>กองป้องกัน '+deployed.length+'/9</strong><span>'+(d.next?'บุกใน '+due:due)+'</span></div>'+
+  return '<div class="hqrow"><strong>กองป้องกัน '+deployed.length+'/9<small>ศัตรู Lv. '+levels[0]+' · พลัง '+C.raidPercent(levels[0])+'%</small></strong><span>'+(d.next?'บุกใน '+due:due)+'</span></div>'+
    (d.pending?'<div class="hqrow exEntry"><div>รางวัล '+d.pending+'/4 รอบ<small>◆ '+d.gold+' ทอง · ✦ '+d.dust+' เศษดาว</small></div>'+btn('spoils','รับทั้งหมด',0,false,'gold')+'</div>':'')+
    '<div class="gdStage"><div class="gdTitle">▼　ทิศที่ศัตรูบุก　▼</div>'+
    rows.map((r,k)=>'<div class="gdRank"><small>'+r+'</small>'+grid.slice(k*3,k*3+3).map((i,j)=>slot(i,k*3+j)).join('')+'</div>').join('')+
@@ -41200,7 +41449,7 @@ function hqView(msg=''){
    '<div class="hqrow"><strong>รับมือ 10 ระลอก</strong>'+btn('gTrial','ซ้อมฟรี',0,!deployed.length)+'</div>'+
    (open?'<small>เลือกคำสั่งเพื่อเริ่มศึกทันที มีผลตอนบอสระลอก 5 และ 10</small><div class="gdTools">'+btn('defend','โจมตี +500 ต่อช่อง',1,dirty||!deployed.length,'gold')+btn('defend','ลดความเสียหาย 75%',2,dirty||!deployed.length,'gold')+'</div>':'')+
    '<small>หลังศึกแรก ศัตรูบุกทุก 6 ชม. ร่วมรบได้ล่วงหน้า 15 นาที หากออฟไลน์จะสู้ให้อัตโนมัติ สะสมรางวัลได้ 4 รอบ กดรับเพื่อเว้นที่ให้รอบใหม่</small>'+
-   '<small>ฮีโร่ที่ฝึกหรือผจญภัยไม่ร่วมรบจนกว่าจะรับของ นักบวชและช่างช่วยฟื้นกำแพง ค่ายซ่อมเต็มก่อนศึกถัดไป</small>'+
+   '<small>เมื่อครบเวลาฝึกหรือผจญภัย ฮีโร่ที่วางไว้จะกลับมาป้องกันค่ายเอง นักบวชและช่างช่วยฟื้นกำแพง ค่ายซ่อมเต็มก่อนศึกถัดไป</small>'+
    (log?'<div class="gdTitle">บันทึก 4 ศึกล่าสุด</div>'+log:'')
  }
  function guardAction(op,id){
@@ -41217,14 +41466,14 @@ function hqView(msg=''){
     HeroCamp.picked=selected===line[id]?null:line[id]
    }else{
     const from=line.indexOf(selected);
-    if(C.away(s,selected)||from>=0&&C.away(s,line[id]))return hqView('นำฮีโร่ที่ติดภารกิจออกก่อน');
+    if(C.away(s,selected,now)||from>=0&&C.away(s,line[id],now))return hqView('นำฮีโร่ที่ติดภารกิจออกก่อน');
     if(from>=0)line[from]=line[id];
     line[id]=selected;HeroCamp.draft=line;HeroCamp.picked=null
    }
   }else if(op==='gRemove'){
    line[line.indexOf(selected)]=null;HeroCamp.draft=line;HeroCamp.picked=null
   }else if(op==='gAuto'){
-   const pool=ids.filter(i=>!C.away(s,i)).sort((a,b)=>C.stats(s,b).power-C.stats(s,a).power);
+   const pool=ids.filter(i=>!C.away(s,i,now)).sort((a,b)=>C.stats(s,b).power-C.stats(s,a).power);
    line.fill(null);
    const strength=[0,0,0];
    function put(i,exact){
@@ -41247,7 +41496,7 @@ function hqView(msg=''){
  HeroCamp.farmTick=camp.farmAt?camp.farmAt+C.hour:0;
  function district(){
   const i=HeroCamp.site||0,n=levels[i],bill=C.price(camp,i),full=n>=5,blocked=i!==0&&n>=levels[0];
-  const buffs=l=>['อาคารอื่นอัปได้ถึงระดับ '+l,'มีฮีโร่ให้เลือก '+(4+l)+' คนต่อรอบ','โอกาสสำเร็จเมื่อส่งทีมใหม่ +'+(l*3)+' จุดเปอร์เซ็นต์','ฟื้นกำแพงหลังจบระลอก +'+l*12,
+  const buffs=l=>['อาคารอื่นอัปได้ถึงระดับ '+l+' · พลังศัตรูบุกค่าย '+C.raidPercent(l)+'%','มีฮีโร่ให้เลือก '+(4+l)+' คนต่อรอบ','โอกาสสำเร็จเมื่อส่งทีมใหม่ +'+(l*3)+' จุดเปอร์เซ็นต์','ฟื้นกำแพงหลังจบระลอก +'+l*12,
    'ฝึกรอบใหม่ได้ '+(40+l*10)+' EXP ต่อคน','หลอมของซ้ำ 3 ชิ้นเป็นระดับถัดไป · '+(l>=3?'หลอมได้ทั้ง 2 ขั้น':'ปลดขั้นดาราที่ระดับ 3')+' · ค่าใช้จ่ายลด '+(l-1)*10+'%',
    'ความทนทานกำแพง '+(1200+l*200),'พลังโจมตีทุกช่องทาง +'+l*55,'ผลิต '+l+' มัดต่อชั่วโมง · มัดละไม้ 2 และหิน 1','เก็บผลผลิตฟาร์มได้ '+(8+l*6)+' มัด'][i];
   const short=camp.wood<bill.wood||camp.stone<bill.stone||me.gold<bill.gold;
@@ -41261,7 +41510,7 @@ function hqView(msg=''){
    return '<div class="hqrow"><div>'+a.name+' · '+s.stock[k]+'/3<small>ได้ '+C.gear[k+6].name+'</small></div>'+btn('forge',k>=6&&levels[5]<3?'ต้องระดับ 3':'หลอม '+fee+' ทอง',k,s.stock[k]<3||me.gold<fee||k>=6&&levels[5]<3)+'</div>'
   }).join('');
   return '<div class="hqrow"><strong>ศาลากลาง Lv. '+levels[0]+'</strong><span>ไม้ '+camp.wood+' · หิน '+camp.stone+'</span></div>'+
-   '<div class="vMap"><canvas id="district" width="1040" height="744"></canvas>'+
+   campControls()+'<div class="vMap"><canvas id="district" width="1040" height="744"></canvas>'+
    hqSites.map(([x,y],j)=>'<button data-action="site" data-id="'+j+'" class="vSite '+(j===i?'on':'')+'" style="left:'+x/5.2+'%;top:'+y/3.72+'%"><span>'+C.buildings[j]+' '+(levels[j]||'＋')+'</span></button>').join('')+'</div>'+
    '<div class="vBox"><strong>'+C.buildings[i]+' · '+(n?'ระดับ '+n:'ยังไม่ได้สร้าง')+'</strong>'+
    (n?'<small>'+buffs(n)+'</small>':'')+(full?'':'<div class="vGain">ถัดไป · '+buffs(n+1)+'</div>')+controls+
@@ -41271,7 +41520,7 @@ function hqView(msg=''){
  }
  function weekly(){
   if(HeroCamp.film)return guards();
-  const w=weekInfo,gnt=C.giantAt(w.start),last=w.last,ready=d.grid.filter(i=>i!==null&&!C.away(s,i));
+  const w=weekInfo,gnt=C.giantAt(w.start),last=w.last,ready=d.grid.filter(i=>i!==null&&!C.away(s,i,now));
   return '<div class="hqrow"><strong>ศึกประจำสัปดาห์</strong><span>เหลือ '+(3-w.tries)+'/3 ครั้ง</span></div>'+
    '<div class="exTravel"><canvas id="hqGiant" width="180" height="196"></canvas><div><strong>'+gnt[0]+'</strong><small>เน้นโจมตีทาง'+['ซ้าย','กลาง','ขวา'][gnt[1]]+'</small><small>คะแนนสูงสุด '+money(w.best)+' · ✦ '+C.weekPrize(w.best)+' เศษดาว</small><small>เริ่มสัปดาห์ใหม่ใน '+time(w.start+C.week)+'</small><div class="exParty">'+ready.slice(0,5).map(hqPortrait).join('')+'</div></div></div>'+
    '<div class="hqrow"><div>กองป้องกันพร้อมรบ '+ready.length+'/9<small>ใช้แนวรบที่บันทึกไว้ล่าสุด</small></div>'+btn('tab','จัดทีม',5)+'</div>'+
@@ -41294,17 +41543,22 @@ function hqView(msg=''){
  '<nav>'+nav(0,'ค่าย')+nav(1,'โรงเตี๊ยม')+nav(2,'จัดทีม')+nav(3,'ผจญภัย')+nav(4,'อุปกรณ์')+nav(5,'ป้องกันค่าย')+nav(6,'สร้างค่าย')+nav(7,'บอสสัปดาห์')+'</nav>'+
  '<div role="status">'+msg+'</div>'+(tab===0?home+(ids.length?entry+guardLink:''):tab===6?district():tab===7?weekly():tab===5?guards():tab===3?expedition():tab===4?armory():top+(list.length?'<section>'+list.map(card).join('')+'</section>':btn('tab','จ้างฮีโร่คนแรกฟรี',1,false,'gold')))+'</div>';
  if(!tab){
-  hqScene();
+  hqScene();campVillage($('hqScene'),true);
   if(!ACC&&saveMode==='local')$('hq').insertAdjacentHTML('beforeend','<small class="hqguest">ค่ายผู้เล่นทั่วไปเก็บในเครื่องนี้เท่านั้น<br>หากต้องการเล่นข้ามเครื่อง ให้เข้าสู่ระบบก่อนจ้างฮีโร่</small>')
  }
- if($('district'))hqDistrict($('district'),levels);
+ if($('district')){
+  hqDistrict($('district'),levels);campVillage($('district'));
+  for(const [id,key] of [['campHour','hour'],['campSky','sky']])$(id).onchange=e=>{
+   HeroCamp[key]=e.target.value===''?null:Number(e.target.value);hqView()
+  }
+ }
  if($('hqGiant'))hqGiant($('hqGiant'),C.giantAt(weekInfo.start)[2]);
  if($('hqScores'))hqRanks();
  if($('gdArena'))hqReplay($('gdArena'),HeroCamp.film);
  if(tab===5&&!HeroCamp.film){
   for(const el of $('hq').querySelectorAll('[data-action=gPick],[data-action=gSlot]')){
    const isCell=el.dataset.action==='gSlot',j=+el.dataset.id,i=isCell?grid[j]:j;
-   if(i!==null&&!C.away(s,i)){
+   if(i!==null&&!C.away(s,i,now)){
     el.draggable=true;el.ondragstart=e=>{HeroCamp.drag=i;e.dataTransfer.setData('text/plain',String(i))};
     el.ondragend=()=>{HeroCamp.drag=null}
    }
@@ -43846,7 +44100,7 @@ g.lineWidth=1;
 atlasCore(G,y-5,t);{const lb='ประตูสู่'+(G.nm||MAPS[G.to].n)+(G.st?' (จบภาค 1)':G.req>1?' (Lv '+G.req+'+)':'');if(curMap===9){GLQ.push([lb,G.x,G.y-70])}else{g.font='11px system-ui';g.textAlign='center';g.fillStyle='#c9dcff';g.fillText(lb,G.x,G.y-62)}}}
 let ghosts=[],lastMons={},lastMap=0;
 const CAMP={R:493,H:680,S:1.5,GAP:.1,cache:null,cols:[[-253.8,-243.6,38],[-384.2,-92.8,22],[-297.2,240.7,34],[-174,391.5,24],[159.5,-362.5,24],[379.9,-121.8,26],[369.8,145,22],[217.5,388.6,30],[-145,-101.5,16],[145,194.3,15],[278.4,-240.7,20],[-391.5,92.8,28],[-87,-297.2,12],[261,246.5,8],[321.9,197.2,8],[-295.8,89.9,26],[-229.1,89.9,26],[47.9,-290,14],[94.2,-292.9,15],[140.7,-290,14]],LAMP:[[37.7,-203],[-37.7,203],[203,37.7],[-203,-37.7],[-37.7,-379.9],[37.7,379.9],[379.9,-37.7],[-379.9,37.7]],BOARD:[58,-185.6]};
-function campDay(){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*32+d.getDate();return{k,wd:d.getDay(),h:d.getHours()+d.getMinutes()/60,w:hseed('cw'+k)%5}}
+function campDay(){return campClimate(hqNow())}
 const CAMP_TIPS=['ผนึกอัญมณีช่วยเพิ่มพลังโจมตีได้มาก','ปีนหอคอยทุกวัน แลกของดีที่ร้านหอคอย','ล็อกเป้าบอสก่อนใช้อัลติ จะไม่พลาดเป้า','ชั้นพักในหอคอยฟื้นเลือดเต็ม','ชวนเพื่อนตีบอสได้ของมากกว่า','อย่าลืมรับรางวัลล็อกอินรายวัน','ยาขวดใหญ่ซื้อได้จากพ่อค้ายา','เลือดต่ำ? ถอยกลับเข้าวงค่ายเพื่อพัก'];
 const CHD={src:"hd-camp.webp",f:{"blue_portal":[0,0,200,189],"command_tent":[202,0,180,164],"camp_forge":[384,0,180,158],"merchant_stall":[566,0,140,124],"healer_tent":[708,0,150,123],"family_tent":[860,0,140,121],"supply_cart":[0,191,136,113],"noticeboard":[138,191,100,110],"supply_shelter":[240,191,130,105],"memorial_shrine":[372,191,88,104],"well":[462,191,96,96],"lantern_post":[560,191,50,95],"vegetable_bed":[612,191,120,91],"training_dummy":[734,191,50,73],"cooking_pot":[786,191,64,68],"firewood":[852,191,88,58],"crates":[942,191,64,57],"chopping_stump":[0,306,56,53],"barrels":[58,306,60,50],"grain_sacks":[120,306,62,45],"log_bench":[184,306,80,41]}};
 const CHI={img:null,ok:0};
@@ -44030,7 +44284,7 @@ if(ch>.97){g.fillStyle='rgba(220,190,140,.9)';for(let i=0;i<3;i++){g.beginPath()
 if(hm>.95||hm<.08){g.save();g.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const a=-1.6+(i-2.5)*.4,d=4+hm*30;g.fillStyle='rgba(255,'+(180+i*10)+',80,.9)';g.beginPath();g.arc(307.4+Math.cos(a)*d,-252.3+Math.sin(a)*d,1,0,7);g.fill()}g.restore()}}
 {const fk=.7+.3*Math.sin(t*7)+.1*Math.sin(t*19);g.save();g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(262.4,-263.9,0,262.4,-263.9,26*fk);gr.addColorStop(0,'rgba(255,150,60,.75)');gr.addColorStop(1,'rgba(255,90,20,0)');g.fillStyle=gr;g.beginPath();g.arc(262.4,-263.9,26*fk,0,7);g.fill();g.restore();
 for(let i=0;i<3;i++){const ph=(t*.2+i/3)%1;g.fillStyle='rgba(90,85,85,'+(.3*(1-ph))+')';g.beginPath();g.arc(262.4+ph*14+Math.sin(ph*5+i)*4,-307.4-ph*70,4+ph*10,0,7);g.fill()}}
-const NB=campLife(P,t);P.sort((a,b)=>a[1]-b[1]).forEach(([x,y,o])=>o.dr?o.dr(x,y,t):campFolk(x,y,o,t));g.font='11px system-ui';g.textAlign='center';g.fillStyle='#ffe0a0';g.fillText('🔨 ช่างตีบวก',339.3,-284.2);NB.forEach(f=>f());npcSay('smith',339.3,-229.1,NPCSAY.smith,210,64,C0,C1);
+campFieldHeroes(P,campMotion.matches?6:t);const NB=campLife(P,t);P.sort((a,b)=>a[1]-b[1]).forEach(([x,y,o])=>o.dr?o.dr(x,y,t):campFolk(x,y,o,t));g.font='11px system-ui';g.textAlign='center';g.fillStyle='#ffe0a0';g.fillText('🔨 ช่างตีบวก',339.3,-284.2);NB.forEach(f=>f());npcSay('smith',339.3,-229.1,NPCSAY.smith,210,64,C0,C1);
 for(let i=0;i<4;i++){const a=t*.15+i*1.7,x=81.2+Math.cos(a)*24+i*8,y=342.2+Math.sin(a*1.3)*14;chicken(x,y,t,i)}
 {const x=182.7,y=-43.5;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y+4,8,2,0,0,7);g.fill();g.fillStyle='#d8883a';g.beginPath();g.ellipse(x,y,7,4+Math.sin(t*1.5)*.4,0,0,7);g.fill();g.strokeStyle='#1a120c';g.lineWidth=.8;g.stroke();g.beginPath();g.arc(x+6,y-1,3,0,7);g.fill();g.stroke();
 g.beginPath();g.moveTo(x+4,y-3);g.lineTo(x+5,y-6);g.lineTo(x+7,y-3.5);g.moveTo(x+7,y-3.5);g.lineTo(x+9,y-5.5);g.lineTo(x+9,y-2);g.fill();g.strokeStyle='#1a120c';g.beginPath();g.moveTo(x-7,y);g.quadraticCurveTo(x-11,y+2+Math.sin(t*2)*2,x-9,y+4);g.lineWidth=1.6;g.strokeStyle='#d8883a';g.stroke();
@@ -44053,7 +44307,7 @@ g.globalCompositeOperation='source-over'}
 if(D.wd===0||D.wd===6){const cols=['255,90,90','255,210,90','120,220,255','160,255,140','255,140,220'];for(let k=0;k<4;k++){const a1=k*1.5708+.35,a2=k*1.5708+1.22,R2=336.4;for(let i=0;i<=10;i++){const q=i/10,a=a1+(a2-a1)*q,x=CX+Math.cos(a)*R2,y=CY+Math.sin(a)*R2*.9-34+Math.sin(q*3.14)*14;
 if(i){g.strokeStyle='rgba(40,30,20,.7)';g.lineWidth=.7;g.beginPath();const pa=a1+(a2-a1)*(i-1)/10;g.moveTo(CX+Math.cos(pa)*R2,CY+Math.sin(pa)*R2*.9-34+Math.sin((i-1)/10*3.14)*14);g.lineTo(x,y);g.stroke()}
 const pu=.6+.4*Math.sin(t*4+i+k);g.fillStyle='rgba('+cols[(i+k)%5]+','+pu+')';g.beginPath();g.arc(x,y+2,2,0,7);g.fill();if(dk>0){g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(x,y+2,0,x,y+2,9);gr.addColorStop(0,'rgba('+cols[(i+k)%5]+','+(.4*pu)+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y+2,9,0,7);g.fill();g.globalCompositeOperation='source-over'}}}}
-if(LOWQ){}else if(D.w===1){g.strokeStyle='rgba(180,200,230,.35)';g.lineWidth=1;g.beginPath();for(let i=0;i<70;i++){const x=vx+((i*53.3+t*40)%W),y=vy+((i*97.1+t*420)%H);g.moveTo(x,y);g.lineTo(x-2,y+9)}g.stroke()}
+if(D.w===5){g.save();g.translate(vx,vy);campFlurry(W,H,campMotion.matches?6:t,5);g.restore()}else if(LOWQ){g.save();g.translate(vx,vy);campFlurry(W,H,campMotion.matches?6:t,D.w);g.restore()}else if(D.w===1){g.strokeStyle='rgba(180,200,230,.35)';g.lineWidth=1;g.beginPath();for(let i=0;i<70;i++){const x=vx+((i*53.3+t*40)%W),y=vy+((i*97.1+t*420)%H);g.moveTo(x,y);g.lineTo(x-2,y+9)}g.stroke()}
 else if(D.w===2){for(let i=0;i<16;i++){const x=vx+((i*61.7+t*(12+i%4*4))%W)+Math.sin(t+i)*12,y=vy+((i*83.3+t*(22+i%3*6))%H);g.save();g.translate(x,y);g.rotate(t*2+i);g.fillStyle=['#c87a30','#d8a040','#a85a28'][i%3];g.beginPath();g.ellipse(0,0,3,1.5,0,0,7);g.fill();g.restore()}}
 else if(D.w===3){for(let i=0;i<6;i++){const x=vx+((i*97+t*8)%(W+160))-80,y=vy+40+i*80;const gr=g.createRadialGradient(x,y,0,x,y,110);gr.addColorStop(0,'rgba(200,210,220,.12)');gr.addColorStop(1,'rgba(200,210,220,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,110,0,7);g.fill()}}
 else if(D.w===4&&dk<.2){for(let i=0;i<5;i++){const x=CX+-87+Math.sin(t*.5+i*2)*174,y=CY+174+Math.cos(t*.4+i)*72.5-20,fl=Math.abs(Math.sin(t*10+i));g.fillStyle=['#ffd84a','#8ad0ff','#ff9ad0','#ffffff','#c8ff8a'][i];g.beginPath();g.ellipse(x-2,y,2.4*fl+.4,1.6,0,0,7);g.ellipse(x+2,y,2.4*fl+.4,1.6,0,0,7);g.fill()}}
@@ -45311,7 +45565,8 @@ const srv=cleanSaves(r.data),mine=saves;saves=accMerge(srv,mine,me.cls?(me.slot|
 accDirty=JSON.stringify(saves.chars)!==JSON.stringify(srv.chars);if(accDirty)setTimeout(()=>accPush(),300);return true}catch(e){return false}}
 async function accPush(keep,tries){if(!ACC||accBusy||!srvAcc()||ASES.kick)return;accBusy=true;const snapS=saves;
 try{const r=await accApi('save',{a:ACC.a,t:ACC.t,r:accRev,data:snapS,sid:ASES.sid||undefined},keep);
-if(r.ok){accRev=r.rev|0;accLast=Date.now();if(saves===snapS)accDirty=false;setSaveState('บันทึกบนเซิร์ฟเวอร์ ('+ACC.a+') แล้ว')}
+if(r.err==='invalidSave'){accLast=Date.now();setSaveState('เซฟในเครื่อง · กรุณาตรวจสอบทอง EXP และอุปกรณ์')}
+else if(r.ok){accRev=r.rev|0;accLast=Date.now();if(saves===snapS)accDirty=false;setSaveState('บันทึกบนเซิร์ฟเวอร์ ('+ACC.a+') แล้ว')}
 else if(r.status===401)accLost();
 else if(r.status===409&&r.err==='sess'){asesKick()}
 else if(r.status===409&&(tries|0)<2){const srv=cleanSaves(r.data);saves=accMerge(srv,saves,me.cls?(me.slot||me.cls):null);lsWrite(saves);accRev=r.rev|0;accBusy=false;return accPush(keep,(tries|0)+1)}
