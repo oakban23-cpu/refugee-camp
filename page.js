@@ -1,10 +1,35 @@
-// Keep the expedition renderer separate from the large game document.
+// Compose the game once per cached page, keeping the large exported HTML intact.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
 const {promisify}=require('node:util');
 const gzip=promisify(zlib.gzip),brotli=promisify(zlib.brotliCompress);
 const COMBAT_TAG='<script src="/expedition-combat.js?v=1"></script>';
+// Both the source and exported pages have the same replay controller. Keep its
+// clock, controls, state restoration and settlement. If the export format changes,
+// fall back to the stock replay instead of shipping a partially patched game.
+function withBossReplay(html){
+ const from=html.indexOf('function hqReplay(cv,b){'),to=html.indexOf('function menuToggle(',from);
+ if(from<0||to<0)return html;
+ let section=html.slice(from,to);
+ const hooks=[
+  ['for(let lane=0;lane<3;lane++){',
+   'if(w.boss)return drawCampBoss(b,w,team,kind,p,reduced);\n   for(let lane=0;lane<3;lane++){'],
+  ['if(t-then>=65){','const boss=seq[frame].boss&&!reduced;\n  if(t-then>=(boss?32:65)){'],
+  ['*speed/2200','*speed/(boss?4200:2200)'],
+  ['start(0)\n}', 'start(HeroCamp.practice&&b.help&&seq.length>=5?4:0)\n}'],
+  ["C.muster({...s,guard:{grid}},now):d.logs[id]", "C.muster({...s,guard:{grid}},now,id):d.logs[id]"],
+  ["(open?'<small>เลือกคำสั่ง", "campBossDrills(btn,!deployed.length)+(open?'<small>เลือกคำสั่ง"]
+ ];
+ for(const [anchor,replacement] of hooks){
+  if(!section.includes(anchor)||section.indexOf(anchor)!==section.lastIndexOf(anchor)){
+   console.warn('Camp replay hook unavailable:',anchor);
+   return html
+  }
+  section=section.replace(anchor,()=>replacement)
+ }
+ return html.slice(0,from)+fs.readFileSync(path.join(__dirname,'camp-boss.js'),'utf8')+'\n'+section+html.slice(to)
+}
 function pageBytes(file){
- const html=fs.readFileSync(file,'utf8');
+ const html=withBossReplay(fs.readFileSync(file,'utf8'));
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){
