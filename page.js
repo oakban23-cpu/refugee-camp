@@ -5,14 +5,25 @@ const gzip=promisify(zlib.gzip),brotli=promisify(zlib.brotliCompress);
 const COMBAT_TAG='<script src="/expedition-combat.js?v=3"></script>';
 // Do not inject part of a feature if an HTML export has changed.
 function applyHooks(section,hooks){
+ const edits=[];
  for(const [anchor,replacement] of hooks){
-  if(!section.includes(anchor)||section.indexOf(anchor)!==section.lastIndexOf(anchor)){
-   console.warn('Missing or ambiguous HQ markup:',anchor);
+  const from=section.indexOf(anchor);
+  if(from<0||section.indexOf(anchor,from+1)!==-1){
+   console.warn('Missing or ambiguous game markup:',anchor);
    return null
   }
-  section=section.replace(anchor,()=>replacement)
+  edits.push({from,to:from+anchor.length,replacement})
  }
- return section
+ // Assemble once, avoiding a copy of the whole game per replacement.
+ const parts=[];
+ let pos=0;
+ for(const {from,to,replacement} of edits.sort((a,b)=>a.from-b.from)){
+  if(from<pos)return null;
+  parts.push(section.slice(pos,from),replacement);
+  pos=to
+ }
+ parts.push(section.slice(pos));
+ return parts.join('')
 }
 // Both the source and exported pages have the same replay controller. Keep its
 // clock, controls, state restoration and settlement. If the export format changes,
@@ -87,8 +98,35 @@ function withTemple(html){
  const css='<style>#hq nav button[data-id="8"]{grid-column:1/-1;border-color:#cb9b4b!important;color:#ffda8f!important}#hq nav button.gold[data-id="8"]{color:#352310!important}</style>';
  return (html.slice(0,start)+ui+scene+'\n'+html.slice(end)).replace('</head>',css+'</head>')
 }
+// Reuse the field's existing death detector, settings and render passes. Both
+// HTML exports must have the same anchors or the stock animation stays intact.
+function withMonsterFinish(html){
+ const effect=fs.readFileSync(path.join(__dirname,'monster-finish.js'),'utf8');
+ const menu=`+'<hr><b>มอนสเตอร์ตาย</b>'+seg('finish',[[0,'แบบเดิม'],[1,'กระจาย'],[2,'คลั่ง 18+']],CFGV.finish)+'<div class="seth">กระจาย · เลือดและชิ้นส่วนกระเด็นบนพื้น<br>คลั่ง 18+ · เพิ่มหัวพุ่งกระแทกจอเมื่อสังหารใกล้ตัว</div>'`;
+ const hooks=[
+  ['fs:1,shk:1,vib:1,vfx:1}', 'fs:1,shk:1,vib:1,vfx:1,finish:2}'],
+  ["CFGV.vfx!==0)+'</div>';h+=", "CFGV.vfx!==0)"+menu+"+'</div>';h+="],
+  ["else if(k==='fs'){CFGV.fs=", "else if(k==='finish'){CFGV.finish=+v;monsterFinish.clear();cfgSave()}else if(k==='fs'){CFGV.fs="],
+  ['CFGV.vfx=1;cfgSave();','CFGV.vfx=1;CFGV.finish=2;monsterFinish.clear();cfgSave();'],
+  ['const MCORP=[],MLAST={};',effect+'\nconst MCORP=[],MLAST={};'],
+  ['function vEye(W,x,y,rx,ry,c,blur){','function vEye(W,x,y,rx,ry,c,blur){if(monsterFinish.tracking)monsterFinish.eye(x,y);'],
+  ['const eye=(ex,ey,w,h,c)=>{','const eye=(ex,ey,w,h,c)=>{if(monsterFinish.tracking)monsterFinish.eye(ex,ey);'],
+  ['gainXP(x,y,v);qKill(x,y,tt|0,bs);','gainXP(x,y,v);qKill(x,y,tt|0,bs);if(!bs)monsterFinish.confirm(x,y,tt);'],
+  ['if(now-L.seen<120)continue;', 'if(now-L.seen<120&&!(CFGV.finish&&L.m.hp<=0))continue;'],
+  ['const alive=ids.has(L.m.id)&&L.m.hp>0;', 'const alive=ids.has(L.m.id)&&(CFGV.finish||L.m.hp>0);'],
+  ['const m=L.m;if(now-L.seen<400&&(m.hp<=0||','const m=L.m;if(!m.gone&&now-L.seen<400&&(monsterFinish.confirmed(m,now)||m.hp<=0||'],
+  ['function mSpawnCorpse(L){','function mSpawnCorpse(L){if(monsterFinish.spawn(L.m))return;'],
+  ['const m=lastMons[id];','const m=lastMons[id];if(monsterFinish.handled(m))continue;'],
+  ['if(!mCorpseDraw(MCORP[i],now))MCORP.splice(i,1)}','if(!mCorpseDraw(MCORP[i],now))MCORP.splice(i,1);monsterFinish.world(now)}'],
+  ['if(isDg()&&me.cls){const tx=dgStatusText();','monsterFinish.screen(performance.now());\nif(isDg()&&me.cls){const tx=dgStatusText();'],
+  ['mons=[];bolts=[];zones=[];teles=[];drops=[];fxs=[];dn=[];', 'monsterFinish.clear();MLMAP=-1;lastMons={};mons=[];bolts=[];zones=[];teles=[];drops=[];fxs=[];dn=[];'],
+  ['const SFXD={','const SFXD={rend:monsterFinish.rend,splat:monsterFinish.splat,'],
+  ['const SFXG={rdy:', 'const SFXG={rend:.14,splat:.6,rdy:']
+ ];
+ return applyHooks(html,hooks)||html
+}
 function pageBytes(file){
- const html=withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8'))));
+ const html=withMonsterFinish(withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8')))));
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){
