@@ -102,7 +102,7 @@ function withTemple(html){
 // HTML exports must have the same anchors or the stock animation stays intact.
 function withMonsterFinish(html){
  const effect=fs.readFileSync(path.join(__dirname,'monster-finish.js'),'utf8');
- const menu=`+'<hr><b>มอนสเตอร์ตาย</b>'+seg('finish',[[0,'แบบเดิม'],[1,'กระจาย'],[2,'คลั่ง 18+']],CFGV.finish)+'<div class="seth">กระจาย · เลือดและชิ้นส่วนกระเด็นบนพื้น<br>คลั่ง 18+ · เพิ่มหัวพุ่งกระแทกจอเมื่อสังหารใกล้ตัว</div>'`;
+ const menu=`+'<hr><b>มอนสเตอร์ตาย</b>'+seg('finish',[[0,'แบบเดิม'],[1,'กระจาย'],[2,'คลั่ง 18+']],CFGV.finish)+'<div class="seth">กระจาย · ท่าปิดฉากตามอาชีพและธาตุของสกิล<br>คลั่ง 18+ · เพิ่มหัวกระแทกจอเมื่อฟันหรือยิงสังหารใกล้ตัว</div>'`;
  const hooks=[
   ['fs:1,shk:1,vib:1,vfx:1}', 'fs:1,shk:1,vib:1,vfx:1,finish:2}'],
   ["CFGV.vfx!==0)+'</div>';h+=", "CFGV.vfx!==0)"+menu+"+'</div>';h+="],
@@ -111,7 +111,26 @@ function withMonsterFinish(html){
   ['const MCORP=[],MLAST={};',effect+'\nconst MCORP=[],MLAST={};'],
   ['function vEye(W,x,y,rx,ry,c,blur){','function vEye(W,x,y,rx,ry,c,blur){if(monsterFinish.tracking)monsterFinish.eye(x,y);'],
   ['const eye=(ex,ey,w,h,c)=>{','const eye=(ex,ey,w,h,c)=>{if(monsterFinish.tracking)monsterFinish.eye(ex,ey);'],
-  ['gainXP(x,y,v);qKill(x,y,tt|0,bs);','gainXP(x,y,v);qKill(x,y,tt|0,bs);if(!bs)monsterFinish.confirm(x,y,tt);'],
+  // Retain existing hit / status / loot columns. The trailing cosmetic code
+  // travels with the hit to the host, then with the kill to nearby clients.
+  ['if(isHost())dmgMon(m.id,d);else hitBuf.push([m.id,Math.round(d)])','monsterFinish.hit(m,d,ck)'],
+  ['function rxDmg(q,v,col){','function rxDmg(q,v,col,ck){'],
+  ['if(isHost())dmgMon(q.id,v);else hitBuf.push([q.id,Math.round(v)])','monsterFinish.hit(q,v,ck)'],
+  ['rxDmg(m,d*.5*mul)',"rxDmg(m,d*.5*mul,undefined,'frost')"],
+  ['rxDmg(m,d*2*mul)',"rxDmg(m,d*2*mul,undefined,'frost')"],
+  ['dmgMon(e[0],+e[1]||0)','dmgMon(e[0],+e[1]||0,e[5])'],
+  ['function dmgMon(i,d){const m=mons.find(q=>q.id===i);if(m&&!m.inv)m.hp-=d}',
+   'function dmgMon(i,d,style){const m=mons.find(q=>q.id===i);if(m&&!m.inv){monsterFinish.record(m,d,style);m.hp-=d}}'],
+  ['if(isHost())rxApply(q.id,c,v,dur);else hitBuf.push([q.id,0,c,Math.round(v||0),dur])',
+   'const style=monsterFinish.encode(q);if(isHost())rxApply(q.id,c,v,dur,style);else hitBuf.push([q.id,0,c,Math.round(v||0),dur,style])'],
+  ['function rxApply(id,c,v,dur){','function rxApply(id,c,v,dur,style){'],
+  ['Math.min(6,+e[4]||0)))','Math.min(6,+e[4]||0)),e[5])'],
+  ['m.dotD=Math.max(m.dotD||0,v||0)','monsterFinish.trackDot(m,v,style);m.dotD=Math.max(m.dotD||0,v||0)'],
+  ['if(m.hp>0&&m.dotD>0&&!m.inv)m.hp-=m.dotD',
+   'if(m.hp>0&&m.dotD>0&&!m.inv){monsterFinish.recordDot(m);m.hp-=m.dotD}'],
+  ['m.el?(m.L|0)*10+m.el:0])','m.el?(m.L|0)*10+m.el:0,m.id,monsterFinish.codeOf(m)])'],
+  ['[x,y,v,gd,pz,gl,bs,tt,sh,el]','[x,y,v,gd,pz,gl,bs,tt,sh,el,mobId,finishCode]'],
+  ['gainXP(x,y,v);qKill(x,y,tt|0,bs);','gainXP(x,y,v);qKill(x,y,tt|0,bs);if(!bs)monsterFinish.confirm(x,y,tt,mobId,finishCode);'],
   ['if(now-L.seen<120)continue;', 'if(now-L.seen<120&&!(CFGV.finish&&L.m.hp<=0))continue;'],
   ['const alive=ids.has(L.m.id)&&L.m.hp>0;', 'const alive=ids.has(L.m.id)&&(CFGV.finish||L.m.hp>0);'],
   ['const m=L.m;if(now-L.seen<400&&(m.hp<=0||','const m=L.m;if(!m.gone&&now-L.seen<400&&(monsterFinish.confirmed(m,now)||m.hp<=0||'],
@@ -120,8 +139,8 @@ function withMonsterFinish(html){
   ['if(!mCorpseDraw(MCORP[i],now))MCORP.splice(i,1)}','if(!mCorpseDraw(MCORP[i],now))MCORP.splice(i,1);monsterFinish.world(now)}'],
   ['if(isDg()&&me.cls){const tx=dgStatusText();','monsterFinish.screen(performance.now());\nif(isDg()&&me.cls){const tx=dgStatusText();'],
   ['mons=[];bolts=[];zones=[];teles=[];drops=[];fxs=[];dn=[];', 'monsterFinish.clear();MLMAP=-1;lastMons={};mons=[];bolts=[];zones=[];teles=[];drops=[];fxs=[];dn=[];'],
-  ['const SFXD={','const SFXD={rend:monsterFinish.rend,splat:monsterFinish.splat,'],
-  ['const SFXG={rdy:', 'const SFXG={rend:.14,splat:.6,rdy:']
+  ['const SFXD={','const SFXD={...monsterFinish.sounds,rend:monsterFinish.rend,splat:monsterFinish.splat,'],
+  ['const SFXG={rdy:', 'const SFXG={finBlade:.16,finArrow:.16,finFire:.2,finIce:.2,finShade:.16,finLight:.24,rend:.14,splat:.6,rdy:']
  ];
  return applyHooks(html,hooks)||html
 }

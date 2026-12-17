@@ -8,7 +8,7 @@ for(const file of ['public/index.html','dev/src/index.html']){
  new vm.Script(src);
  for(const marker of ['const monsterFinish=','monsterFinish.screen(performance.now())',
   'monsterFinish.world(now)','monsterFinish.spawn(L.m)','monsterFinish.handled(m)',
-  'monsterFinish.confirm(x,y,tt)','monsterFinish.clear();MLMAP=-1','splat:monsterFinish.splat']){
+  'monsterFinish.confirm(x,y,tt,mobId,finishCode)','monsterFinish.clear();MLMAP=-1','splat:monsterFinish.splat']){
   assert.equal(src.split(marker).length,2,marker)
  }
  assert.ok(src.indexOf('monsterFinish.screen(')>src.indexOf('drawGLQ();g.lineWidth=1;g.restore();zmPost();'));
@@ -20,10 +20,10 @@ for(const file of ['public/index.html','dev/src/index.html']){
  const sounds=[],motion={matches:false},ov={dataset:{},hidden:true};
  function canvas(){
   const c={globalAlpha:1,save(){depth++},restore(){assert.ok(depth>0);depth--},
-   createRadialGradient:()=>({addColorStop(){}}),getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),
+   createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),
    drawImage(){images++}};
   for(const op of ['setTransform','beginPath','closePath','moveTo','lineTo','clip','ellipse',
-   'fill','translate','rotate','scale','quadraticCurveTo'])c[op]=(...xs)=>assert.ok(xs.every(Number.isFinite),op);
+   'fill','translate','rotate','scale','quadraticCurveTo','rect','arc','fillRect','clearRect','stroke','bezierCurveTo'])c[op]=(...xs)=>assert.ok(xs.every(Number.isFinite),op);
   return {getContext:()=>c}
  }
  const g=canvas().getContext();
@@ -89,5 +89,69 @@ for(const file of ['public/index.html','dev/src/index.html']){
  assert.ok(screen(380));assert.equal(app.shk,0);
  fx.clear();assert.equal(screen(480),0);
  assert.equal(depth,0)
+ // Drive the actual attack, status ticks, XP sender and both room listeners.
+ // Use a different viewer class so a fallback to the viewer would fail.
+ const listeners={},loot=[],audio=[];
+ let host=true;
+ const noop=()=>{};
+ Object.assign(app,{isHost:()=>host,hitBuf:[],dn:[],dpsAdd:noop,room:{on:(event,fn)=>{listeners[event]=fn}},
+  U:msg=>msg,gainXP:(...a)=>loot.push(a),qKill:(...a)=>loot.push(a),dropLoot:(...a)=>loot.push(a),
+  shinyLoot:noop,ekLoot:noop,curseMul:()=>1,lgOn:()=>false,hexR:()=>false,dancR:()=>false,blHit:noop,
+  br1:()=>false,lsCapV:()=>0,M:()=>0,critShT:0,hitStop:noop,spark:noop,setProc:noop,
+  RVUL:{},RXV:{},lgCrit:noop,tone:(...a)=>audio.push(a),noise:(...a)=>audio.push(a)});
+ run([block('function dmgMon(','function hurt('),block('function rxDmg(','function elBroadcast('),
+  block("room.on('hit',",'\n'),block("room.on('xp',",'\n'),
+  'function xp(m){const xpOut=[],v3=25,gd3=3,pz=4,gl2=5,SK=0;'+
+  block('xpOut.push([Math.round(m.x),Math.round(m.y),v3,','});')+';return xpOut}'
+ ].join('\n'));
+ app.LOWQ=false;app.me.mh=app.me.hp=120;settings.shk=1;
+ const cases=[['melee',undefined,'Blade'],['archer','frost','Arrow'],['mage','mage','Fire'],
+  ['mage','frost','Ice'],['assn','poison','Shade'],['sup','holy','Light']];
+ for(const [cls,ck,style] of cases){
+  const victim=monster(198,{hp:100,y:230});app.mons=[victim];app.me.cls=cls;
+  const code=fx.encode(victim,ck);
+  assert.ok(code>0&&code<=96);assert.equal((code-1)%16,0);
+  host=false;app.addHit(victim,99.7,1,ck?1:0,ck);
+  assert.equal(victim.hp,100);
+  const packet=app.hitBuf.splice(0);
+  assert.equal(packet[0][5],code);const damage=cls==='mage'?125:100;assert.equal(packet[0][1],damage);
+  host=true;app.me.cls='sup';choose(0);
+  listeners.hit({data:packet});assert.equal(victim.hp,100-damage);
+  app.dmgMon(victim.id,1,1);assert.equal(fx.codeOf(victim),code);
+  const data=app.xp(victim);
+  assert.deepEqual(Array.from(data[0]),[150,230,25,3,4,5,0,0,0,0,198,code]);
+  choose(2);listeners.xp({data});
+  assert.deepEqual(loot.splice(0),[[150,230,25],[150,230,0,0],[150,230,3,4,5]]);
+  assert.equal(fx.confirmed(monster(201),now),false);
+  const replica=monster(198,{hp:100,x:50});
+  assert.equal(fx.confirmed(replica,now),true);
+  assert.equal(fx.confirmed(replica,now),false);assert.equal(fx.codeOf(replica),code);
+  for(const [mode,lite,calm] of [[2,false,false],[1,true,false],[2,false,true]]){
+   choose(mode);app.LITEQ=lite;motion.matches=calm;
+   const mob=monster(198,{hp:100});fx.record(mob,100,code);
+   assert.ok(fx.spawn(mob));assert.equal(sounds.at(-1),'fin'+style);
+   fx.sounds['fin'+style]();assert.ok(audio.splice(0).length>=2);
+   for(const ms of [0,75,180,235,315,481,664,916,1140,1470]){
+    fx.world(now+ms);assert.equal(depth,0)
+   }
+   assert.equal(screen(340)>0,mode===2&&!calm&&['Blade','Shade','Arrow'].includes(style));
+   images=0;fx.world(now+2000);assert.equal(images,0)
+  }
+ }
+ app.LITEQ=false;motion.matches=false;choose(2);
+ const dot=monster(42,{hp:50,x:60,y:230}),shield=monster(43,{hp:50,inv:1}),legacy=monster(44,{hp:20});
+ app.mons=[dot,shield,legacy];app.me.cls='archer';
+ app.addHit(dot,5.25,0);assert.equal(dot.hp,44.75);assert.equal(fx.codeOf(dot),0);
+ app.dmgMon(shield.id,90,1);assert.equal(shield.hp,50);assert.equal(fx.codeOf(shield),0);
+ host=false;app.me.cls='assn';const poison=fx.encode(dot);assert.equal((poison-1)%16,8);
+ app.rxCC(dot,'t',45,4);host=true;app.me.cls='mage';
+ listeners.hit({data:app.hitBuf.splice(0)});app.rxCC(dot,'n',15,5);
+ app.rxHostTick(dot,1.01);assert.equal(dot.hp,-.25);assert.equal(fx.codeOf(dot),poison);
+ listeners.hit({data:[[44,20]]});assert.equal(legacy.hp,0);assert.equal(fx.codeOf(legacy),0);
+ const ice=monster(15,{hp:25});app.mons=[ice];app.rxDmg(ice,30,undefined,'frost');
+ assert.equal(fx.codeOf(ice),fx.encode(ice,'frost'));
+ for(const bad of [-1,97,'4',2.5,{},null]){
+  const mob=monster(21,{hp:10});fx.record(mob,10,bad);assert.equal(fx.codeOf(mob),0)
+ }
 }
-console.log('OK: both game builds, original mode, sprite separation, screen hits, cooldown, camera changes, remote and large kills, reduced motion and settings')
+console.log('OK: both builds, 6 finishers, host and remote kills, DOT, XP, original mode, crowds, cooldown, reduced motion and settings')
