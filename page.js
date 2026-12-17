@@ -2,7 +2,18 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
 const {promisify}=require('node:util');
 const gzip=promisify(zlib.gzip),brotli=promisify(zlib.brotliCompress);
-const COMBAT_TAG='<script src="/expedition-combat.js?v=1"></script>';
+const COMBAT_TAG='<script src="/expedition-combat.js?v=2"></script>';
+// Do not inject part of a feature if an HTML export has changed.
+function applyHooks(section,hooks){
+ for(const [anchor,replacement] of hooks){
+  if(!section.includes(anchor)||section.indexOf(anchor)!==section.lastIndexOf(anchor)){
+   console.warn('Missing or ambiguous HQ markup:',anchor);
+   return null
+  }
+  section=section.replace(anchor,()=>replacement)
+ }
+ return section
+}
 // Both the source and exported pages have the same replay controller. Keep its
 // clock, controls, state restoration and settlement. If the export format changes,
 // fall back to the stock replay instead of shipping a partially patched game.
@@ -19,17 +30,38 @@ function withBossReplay(html){
   ["C.muster({...s,guard:{grid}},now):d.logs[id]", "C.muster({...s,guard:{grid}},now,id):d.logs[id]"],
   ["(open?'<small>เลือกคำสั่ง", "campBossDrills(btn,!deployed.length)+(open?'<small>เลือกคำสั่ง"]
  ];
- for(const [anchor,replacement] of hooks){
-  if(!section.includes(anchor)||section.indexOf(anchor)!==section.lastIndexOf(anchor)){
-   console.warn('Camp replay hook unavailable:',anchor);
-   return html
-  }
-  section=section.replace(anchor,()=>replacement)
- }
+ section=applyHooks(section,hooks);
+ if(!section)return html;
  return html.slice(0,from)+fs.readFileSync(path.join(__dirname,'camp-boss.js'),'utf8')+'\n'+section+html.slice(to)
 }
+// The exported HTML includes a historical inline Commander. Replace that block
+// once before caching, so the browser always runs the server's exact rules.
+function withSignatures(html){
+ const from=html.indexOf('const Commander = ('),
+       end=html.indexOf('const HeroCamp=',from),
+       view=html.indexOf('function hqView(',end),
+       to=html.indexOf('function menuToggle(',view);
+ if(from<0||end<0||view<0||to<0)throw Error('Unknown Commander export');
+ const rules=fs.readFileSync(path.join(__dirname,'commander.js'),'utf8');
+ const skills=fs.readFileSync(path.join(__dirname,'hero-skills.js'),'utf8');
+ const ui=html.slice(view,to);
+ const hooks=[
+  [`'<div class="hqstats">`,`hqSkillCard(s,i)+'<div class="hqstats">`],
+  [`'<div class="exHero">`,`hqSkillCard(s,i,true)+'<div class="exHero">`],
+  ['armory():top+', "armory():top+(tab===1?hqSkillBook(s):'')+"],
+  [`const strip='<div class="hqrow">`,`const strip=hqSkillTeam(C.tripSkills(s),'trip')+'<div class="hqrow">`],
+  ['const odds=C.chance(s,i),','const rates=C.forecast(s,i),odds=rates.chance,'],
+  ["money(r.xp)+' EXP / คน", "money(rates.xp)+' EXP / คน"],
+  ["+r.dust+' เศษดาว</div>'+","+r.dust+' เศษดาว<br>อุปกรณ์ดารา '+rates.rare+'%</div>'+"],
+  [`(s.team.some(i=>C.heroes[i].job===6)?'30% (มีนักสำรวจ)':'10% หรือ 30% เมื่อมีนักสำรวจ')`,`(C.forecast(s,0).chest+'% เมื่อชนะ')`],
+  [`'<div class="gdStrip">`,`hqSkillTeam(C.bossSkills(film),'guard')+'<div class="gdStrip">`],
+  [`(cards?'<div class="gdBench">`,`hqSkillTeam(C.bossSkills(C.muster({...s,guard:{grid}},now)),'guard')+(cards?'<div class="gdBench">`]
+ ];
+ const patched=applyHooks(ui,hooks);
+ return html.slice(0,from)+rules+html.slice(end,view)+skills+'\n'+(patched||ui)+html.slice(to)
+}
 function pageBytes(file){
- const html=withBossReplay(fs.readFileSync(file,'utf8'));
+ const html=withSignatures(withBossReplay(fs.readFileSync(file,'utf8')));
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){
@@ -67,3 +99,4 @@ function pageHandler(file,account){
  }
 }
 module.exports=pageHandler;
+module.exports.pageBytes=pageBytes;

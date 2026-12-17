@@ -13,6 +13,35 @@ const Commander = (()=>{
   const roles=[[0,1,2,3,4,5,6,7],[8,2,4,3,0,5,6],[7,1,2,3,4,5],[0,7,8,3],[1,4,5],[0,2]];
   const heroes=names.flatMap((s,r)=>s.split(' ').map((name,i)=>({name,r,job:roles[r][i],price:[30,100,350,1200,4500,12000][r]})));
   const valid=i=>Number.isInteger(i)&&i>=0&&i<heroes.length;
+  // These IDs already belong to the four SSR heroes. Keep save IDs and offers stable.
+  const signatures={
+    21:{key:'ward',name:'ปีกพิทักษ์',color:'#7ce5ff',battle:[20,2],trip:[3,1]},
+    22:{key:'forge',name:'เตาหลอมดารา',color:'#ffc264',battle:[40,10],trip:[3,1]},
+    23:{key:'pack',name:'จ่าฝูงพฤกษา',color:'#86f3b0',battle:[120,20],trip:[10,2]},
+    24:{key:'nova',name:'ฝนดาวตก',color:'#dfafff',battle:[50,10],trip:[10,2]}
+  };
+  function signature(i,star){
+    const skill=valid(i)&&signatures[i];
+    if(!skill)return null;
+    const rank=amt(star,6)||1;
+    const value=([base,step])=>base+step*(rank-1);
+    return {i,rank,key:skill.key,name:skill.name,color:skill.color,battle:value(skill.battle),trip:value(skill.trip)}
+  }
+  // A trip already in progress at upgrade keeps its original odds. The team
+  // and stars are locked until collection, so only the rule version is needed.
+  function tripSkills(s){
+    if(s.trip!==null&&s.tripSkills!==1)return [];
+    return s.team.map(i=>signature(i,s.stars[i])).filter(Boolean)
+  }
+  function bossSkills(b){
+    if(b.bossSkills!==1)return [];
+    const list=[];
+    b.units.forEach((u,j)=>{
+      const skill=u&&signature(u.i,u.star);
+      if(skill&&!list.some(v=>v.i===u.i))list.push({...skill,j,lane:j%3})
+    });
+    return list
+  }
   // Rates are fixed at departure because deployed members cannot change equipment.
   const routes=[
     ['ป่าเรืองแสง','wtr',15,300,80,100,2,'hp',2],
@@ -64,22 +93,31 @@ const Commander = (()=>{
       last:v?.last?guardClean({logs:[v.last]},{}).logs[0]||null:null}
   }
   const weekPrize=score=>score?Math.min(30,1+Math.floor(score/4000)):0;
-  function chance(s,id){
-    if(!s.team.length)return 0;
+  const tier3=[0,0,2,6,14,25],tier2=[6,12,20,40,65,85];
+  const tripXP=(id,bonus)=>Math.floor(routes[id].xp*(100+bonus)/100);
+  function forecast(s,id){
+    const skill=Object.fromEntries(tripSkills(s).map(v=>[v.key,v.trip]));
     const power=s.team.reduce((n,i)=>n+stats(s,i).power,0);
-    return Math.min(100,Math.floor(100*power/routes[id].target)+(s.trip===null?s.camp.levels[2]*3:s.camp.boost))
+    const lodging=s.trip===null?s.camp.levels[2]*3:s.camp.boost;
+    const base=Math.floor(100*power/routes[id].target)+lodging;
+    const xpBonus=skill.nova||0;
+    return {
+      chance:s.team.length?Math.min(100,base+(skill.ward||0)):0,
+      chest:(s.team.some(i=>heroes[i].job===6)?30:10)+(skill.pack||0),
+      rare:tier3[id]+(skill.forge||0),xp:tripXP(id,xpBonus),xpBonus
+    }
   }
-  function reward(id,win,drop,bonus){
+  const chance=(s,id)=>forecast(s,id).chance;
+  function reward(id,win,drop,bonus,xpBonus=0){
     const r=routes[id],share=n=>win?n:Math.floor(n/4);
-    const xp=share(r.xp);
-    return {id,win,drop:win?drop:null,bonus:win&&bonus,gold:share(r.gold),xp,player:Math.floor(xp/5),
-      dust:win?r.dust+(bonus?2:0):1,item:r.item,count:win?r.count:0}
+    const xp=win?tripXP(id,xpBonus):share(r.xp);
+    return {id,win,drop:win?drop:null,bonus:win&&bonus,gold:share(r.gold),xp,player:Math.floor(xp*.2),
+      ...(win&&xpBonus?{xpBonus}:{}),dust:win?r.dust+(bonus?2:0):1,item:r.item,count:win?r.count:0}
   }
   function roll(s,random){
-    const id=s.trip,win=random()<chance(s,id)/100;
-    const rare=random()*100,scout=s.team.some(i=>heroes[i].job===6);
-    const tier=rare<[0,0,2,6,14,25][id]?2:rare<[6,12,20,40,65,85][id]?1:0;
-    return reward(id,win,6*tier+Math.floor(random()*6),random()<(scout?.3:.1))
+    const id=s.trip,odds=forecast(s,id),win=random()<odds.chance/100;
+    const rare=random()*100,tier=rare<odds.rare?2:rare<tier2[id]?1:0;
+    return reward(id,win,6*tier+Math.floor(random()*6),random()<odds.chest/100,odds.xpBonus)
   }
   // The account save includes the character rewards and the completed order together.
   function credit(c,r,addXP){
@@ -120,6 +158,7 @@ const Commander = (()=>{
   function guardClean(v,xp){
     const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
       at:amt(b.at,Number.MAX_SAFE_INTEGER),tier:amt(b.tier,5)||1,help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
+      ...(b.bossSkills===1?{bossSkills:1}:{}),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
       units:nine(j=>{
         const u=b.units[j];
@@ -130,7 +169,7 @@ const Commander = (()=>{
       pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
   }
   function muster(s,at,help=0){
-    return {at,help,tier:s.camp.levels[0],fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
+    return {at,help,bossSkills:1,tier:s.camp.levels[0],fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
   }
   // A report holds only the deployed units as they were when the wave started.
   // Each lane takes its own hits, then overflow passes through the common wall to the gate.
@@ -144,6 +183,15 @@ const Commander = (()=>{
       lanes[j%3]+=p;
       if(job===7||job===4)repair+=Math.round(p*.04)
     });
+    // Calculate from the report only. Old reports never gain skills on replay.
+    const skills=bossSkills(b),ward=[0,0,0],strike=[0,0,0];
+    let forge=0;
+    for(const v of skills){
+      if(v.key==='ward')ward[v.lane]=v.battle;
+      if(v.key==='forge')forge=v.battle;
+      if(v.key==='pack')strike[v.lane]+=v.battle;
+      if(v.key==='nova')for(let j=0;j<3;j++)strike[j]+=v.battle
+    }
     const total=lanes.reduce((n,x)=>n+x,0);
     for(let n=1;n<=10&&gate>0;n++){
       const boss=!!b.week||n%5===0,base=b.week?400+200*n+25*n*n:[140,220,320,440,615,610,760,930,1140,1540][n-1];
@@ -151,18 +199,21 @@ const Commander = (()=>{
       const strikes=lanes.map((p,j)=>{
         const focus=b.week?giantAt(b.week)[1]:1;
         const target=Math.round(base*(b.week?1:raidPercent(b.tier)/100)*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
-        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0));
+        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0))+(boss?strike[j]:0);
         score+=Math.min(target,attack);
         const leak=Math.max(0,target-attack);
-        const damage=Math.ceil(leak*.39*(skill===2?.25:1));
+        const raw=leak*.39*(skill===2?.25:1);
+        const damage=Math.ceil(boss&&ward[j]?raw*(100-ward[j])/100:raw);
         return {target,attack,damage}
       });
       const damage=strikes.reduce((n,l)=>n+l.damage,0);
       gate=Math.max(0,gate-Math.max(0,damage-wall));
       wall=Math.max(0,wall-damage);
       const heal=gate>0?Math.min(wallMax-wall,repair,100+clinic*12):0;
-      wall+=heal;
-      steps.push({n,boss,before,wall,gate,strikes,heal,damage,skill})
+      const extra=gate>0&&boss?Math.min(wallMax-wall-heal,forge):0;
+      wall+=heal+extra;
+      steps.push({n,boss,before,wall,gate,strikes,heal:heal+extra,damage,skill,
+        ...(boss&&skills.length?{skills,extra}:{})})
     }
     const win=gate>0,cleared=steps.length-(win?0:1);
     return {steps,win,cleared,wallMax,score:score+gate+wall,gold:total?cleared*30+(win?200:0):0,dust:total?Math.floor(cleared/3)+(win?3:0):0}
@@ -199,9 +250,13 @@ const Commander = (()=>{
       })
     }
     const last=v?.last;
+    const trip=until&&routeOK(v?.trip)?v.trip:null;
+    const [minXP,stepXP]=signatures[24].trip;
+    const bonus=amt(last?.xpBonus,minXP+stepXP*5);
     return {xp,team,until,camp:campData(v?.camp),contest:contest(v?.contest),guard:guardClean(v?.guard,xp),seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
-      stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip:until&&routeOK(v?.trip)?v.trip:null,
-      last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus):null}
+      stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip,
+      ...(trip!==null&&v?.tripSkills===1?{tripSkills:1}:{}),
+      last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus,bonus>=minXP&&(bonus-minXP)%stepXP===0?bonus:0):null}
   }
   function offers(period,level=1){
     let seed=(period^0x345fce)>>>0;
@@ -290,7 +345,7 @@ const Commander = (()=>{
       else return {err:'full'}
     }else if(op==='depart'){
       if(s.until||!s.team.length||!routeOK(id))return {err:'locked'};
-      c.boost=c.levels[2]*3;s.trip=id;s.until=now+routes[id].min*60000
+      c.boost=c.levels[2]*3;s.trip=id;s.tripSkills=1;s.until=now+routes[id].min*60000
     }else if(op==='collect'){
       if(s.trip===null||now<s.until)return {err:'locked'};
       loot=s.last=roll(s,random);
@@ -299,7 +354,7 @@ const Commander = (()=>{
       for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+loot.xp);
       s.dust=amt(s.dust+loot.dust);
       if(loot.win)s.stock[loot.drop]=amt(s.stock[loot.drop]+1);
-      s.trip=null;s.until=0
+      s.trip=null;delete s.tripSkills;s.until=0
     }else if(op==='star'||op==='wear'||op==='remove'){
       if(!valid(id)||!(id in s.xp)||(s.until&&s.team.includes(id)))return {err:'locked'};
       if(op==='star'){
@@ -330,6 +385,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

@@ -201,6 +201,40 @@ function drawCampBoss(b,w,team,kind,p,reduced){
    g.restore()
   }
   w.strikes.forEach(strike);
+  if(!reduced&&w.skills)for(const v of w.skills){
+   // Match the animation to the lane and star level saved in this battle.
+   if(v.key==='forge'&&!w.extra)continue;
+   const start={nova:.04,pack:.24,ward:.44,forge:.69}[v.key];
+   const u=ramp(start,start+.25);
+   if(!u||u>=1)continue;
+   const x=xAt(v.lane),y=147+58*Math.floor(v.j/3);
+   const strength=Math.sin(u*pi);
+   g.save();g.globalAlpha*=Math.min(1,4*strength);
+   if(v.key==='nova'){
+    for(const X of [94,210,326]){
+     const Y=28+u*57;
+     line([X+18,Y-18,X,Y],v.color,3);diamond(X,Y,7,'#fff6fe');
+     if(u>.58)burst(X,78,38,v.color,(u-.58)/.42)
+    }
+   }else if(v.key==='pack'){
+    for(const d of [-10,0,10]){
+     const Y=72+(1-u)*39;
+     line([x+d-10,Y+15,x+d+9,Y-13],v.color,3*strength)
+    }
+   }else if(v.key==='ward'){
+    for(const d of [-1,1])line([x+d*42,112,x+d*42,276,x,290],v.color,2.8*strength);
+    ring(x,113,42,9,v.color,2*strength)
+   }else{
+    for(const X of [94,210,326]){
+     const Y=291-30*u;
+     line([X-6,Y,X+6,Y],v.color,4);line([X,Y-6,X,Y+6],v.color,4)
+    }
+   }
+   const sign=v.lane===2?-1:1;
+   hqSignatureFx(v,x+sign*32,y-9,u);
+   text(v.name,x,y+20,v.color,14);
+   g.restore()
+  }
   if(hit){
    if(!w.gate)text('ประตูแตก',210,306,'#ffac89',17);
    else if(w.heal)text('ซ่อมกำแพง +'+w.heal,210,306,'#abffd5',15);

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const C=require('../../commander');
 for(const html of ['dev/src/index.html','public/index.html'])
-  assert(fs.readFileSync(html,'utf8').includes(fs.readFileSync('commander.js','utf8')));
+  assert(require('../../page').pageBytes(html).toString().includes(fs.readFileSync('commander.js','utf8')));
 assert.equal(C.heroes.length,30);
 const seen=new Set();
 let s=C.clean(),now=0;
