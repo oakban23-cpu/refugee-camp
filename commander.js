@@ -270,6 +270,102 @@ const Commander = (()=>{
     d.next+=count*round;
     for(let n=Math.min(4,count);n>0;n--)resolveRaid(s,d.next-n*round,0)
   }
+  // The temple is turn-based. Persist only the path and final drop, never a
+  // client-supplied payout. A room code is safe, chest, bonus chest or miss.
+  const templeDay=now=>Math.floor((now+7*hour)/(24*hour)),templeLimit=3;
+  const templeRooms=['ซุ้มจันทร์','โถงผลึก','ธารคืนชีพ','สะพานดาว','บัลลังก์ผู้พิทักษ์'];
+  function templeDoor(seed,j){
+    const shrine=j===2,boss=j===4;
+    const event=(seed>>(4+j*2))&3;
+    const safe={name:shrine?'บ่อน้ำฟื้นพลัง':'ทางลัด',gold:[18,25,12,45][j],dust:0,heal:shrine?1:0};
+    const risk={name:boss?'ราชันขุมดาว':['หีบต้องสาป','อสูรเฝ้าคลัง','ทางหมอก','ประตูผนึก'][event],
+      gold:[45,65,90,125,240][j]+(boss?0:event*8),dust:[1,1,2,3,6][j],
+      base:[69,61,56,48,43][j]-(boss?0:event*2)};
+    return boss?[risk]:(seed>>j)&1?[risk,safe]:[safe,risk]
+  }
+  function templeTally(run){
+    let hp=2,gold=0,dust=0,bonus=0;
+    const log=[];
+    for(const [j,code] of run.path.entries()){
+      if(!hp||j>=5)break;
+      const doors=templeDoor(run.seed,j),side=doors.findIndex(d=>!!d.base===!!code);
+      const door=doors[side],miss=code===3,extra=code===2?2:0;
+      const heal=door.heal&&hp<2?1:0;
+      hp+=miss?-1:heal;
+      if(!miss){gold+=door.gold;dust+=door.dust+extra;bonus+=extra}
+      log.push({side,name:door.name,miss,heal,gold:miss?0:door.gold,dust:miss?0:door.dust+extra})
+    }
+    const depth=log.length,win=depth===5&&!log[4].miss,done=depth===5||!hp;
+    if(!hp){gold=Math.floor(gold/2);dust=Math.floor(dust/2)}
+    const xp=Math.floor((depth*30+(win?180:0))*(100+run.xpBonus)/100);
+    return {depth,hp,gold,dust,xp,bonus,win,done,log,drop:win?run.drop:null}
+  }
+  function templeRun(v,receipt=false){
+    if(!Array.isArray(v?.path)||v.path.length>5||!Number.isInteger(v.seed)||v.seed<0||v.seed>65535)return null;
+    const path=Array.from(v.path);
+    if(path.some((code,j)=>![0,1,2,3].includes(code)||(j===4&&!code)))return null;
+    const run={seed:v.seed,path,xpBonus:amt(v.xpBonus,20),drop:gearOK(v.drop)&&v.drop>=6?v.drop:null};
+    const a=templeTally(run);
+    if(a.depth!==path.length||a.win!==(run.drop!==null))return null;
+    if(receipt&&v.paid)run.paid={gold:amt(v.paid.gold,a.gold),dust:amt(v.paid.dust,a.dust),
+      drop:v.paid.drop===a.drop?a.drop:null};
+    return run
+  }
+  function templeClean(v){
+    return {day:amt(v?.day,99999999),used:amt(v?.used,templeLimit),run:templeRun(v?.run),last:templeRun(v?.last,true)}
+  }
+  // Only return an alternative payout if at least one inventory would overflow.
+  function templeOverflow(s,a,gold){
+    const g=Math.min(a.gold,Math.max(0,999999999-gold)),dust=Math.min(a.dust,999999-s.dust);
+    const drop=a.drop!==null&&s.stock[a.drop]>=999999?null:a.drop;
+    return g===a.gold&&dust===a.dust&&drop===a.drop?null:{gold:g,dust,drop}
+  }
+  function temple(s,now){
+    const d=s.vault,r=d.run,day=templeDay(now);
+    const used=day>d.day?0:d.used,remaining=templeLimit-used;
+    const tally=r?templeTally(r):null,odds=forecast(s,5);
+    const doors=r&&!tally.done?templeDoor(r.seed,tally.depth).map((door,side)=>({
+      ...door,id:tally.depth*2+side,
+      chance:door.base?Math.min(95,door.base+Math.floor(odds.chance*.4)):100
+    })):[];
+    return {day,remaining,limit:templeLimit,rooms:templeRooms,doors,tally,odds,
+      last:d.last?{...templeTally(d.last),...d.last.paid}:null}
+  }
+  function templeOrder(s,op,id,now,random,gold){
+    const d=s.vault,r=d.run,view=temple(s,now);
+    if(op==='vaultEnter'){
+      if(r||s.until||!s.team.length)return {err:'vaultBusy'};
+      if(!view.remaining)return {err:'vaultLimit'};
+      if(view.day>d.day){d.day=view.day;d.used=0}
+      d.used++;
+      d.run={seed:Math.floor(random()*65536),path:[],xpBonus:view.odds.xpBonus,drop:null};
+      return {}
+    }
+    if(!r)return {err:'stale'};
+    if(op==='vaultDoor'){
+      const door=view.doors.find(d=>d.id===id);
+      if(!door)return {err:'stale'};
+      if(!door.base)r.path.push(0);
+      else if(random()*100>=door.chance)r.path.push(3);
+      else{
+        r.path.push(random()*100<view.odds.chest?2:1);
+        if(r.path.length===5)r.drop=(random()*100<view.odds.rare?12:6)+Math.floor(random()*6)
+      }
+      return {}
+    }
+    const a=view.tally;
+    if(id!==a.depth||!a.depth)return {err:'stale'};
+    if(!Number.isSafeInteger(gold)||gold<0)return {err:'cap'};
+    const partial=templeOverflow(s,a,gold);
+    if(partial&&op!=='vaultPartial')return {err:'cap'};
+    if(partial)r.paid=partial;
+    const prize=partial||a;
+    if(prize.drop!==null)s.stock[prize.drop]++;
+    s.dust+=prize.dust;
+    for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+a.xp);
+    d.last=r;d.run=null;
+    return {bounty:{gold:prize.gold,dust:prize.dust}}
+  }
   function clean(v){
     const xp={};
     heroes.forEach((_,i)=>{if(Number.isInteger(v?.xp?.[i]))xp[i]=Math.max(0,Math.min(9900,v.xp[i]))});
@@ -287,7 +383,9 @@ const Commander = (()=>{
     const trip=until&&routeOK(v?.trip)?v.trip:null;
     const [minXP,stepXP]=signatures[24].trip;
     const bonus=amt(last?.xpBonus,minXP+stepXP*5);
-    return {xp,team,until,camp:campData(v?.camp),contest:contest(v?.contest),guard:guardClean(v?.guard,xp),seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
+    const vault=templeClean(v?.vault);
+    if(until||!team.length)vault.run=null;
+    return {xp,team,until,vault,camp:campData(v?.camp),contest:contest(v?.contest),guard:guardClean(v?.guard,xp),seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
       stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip,
       ...((trip!==null&&[1,skillVersion].includes(v?.tripSkills))?{tripSkills:v.tripSkills}:{}),
       last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus,bonus>=minXP&&(bonus-minXP)%stepXP===0?bonus:0):null}
@@ -320,7 +418,13 @@ const Commander = (()=>{
     settle(s,now);
     const c=s.camp;
     let challenge=null;
-    if(op==='build'){
+    if(s.vault.run&&(['toggle','train','depart'].includes(op)||
+      (['star','wear','remove'].includes(op)&&s.team.includes(id))))return {err:'vaultBusy'};
+    if(['vaultEnter','vaultDoor','vaultTake','vaultPartial'].includes(op)){
+      const result=templeOrder(s,op,id,now,random,gold);
+      if(result.err)return result;
+      bounty=result.bounty||null
+    }else if(op==='build'){
       if(!Number.isInteger(id)||id<0||id>=buildings.length)return {err:'invalid'};
       const current=c.levels[id];
       if(current!==cmd.level||current>=5||id&&current>=c.levels[0])return {err:'hall'};
@@ -371,7 +475,7 @@ const Commander = (()=>{
       cost=Object.keys(s.xp).length?heroes[id].price:0;
       if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
       s.xp[id]=0;s.stars[id]=1;s.kit[id]=slots.map(()=>null);
-      if(!s.until&&s.team.length<5)s.team.push(id)
+      if(!s.until&&!s.vault.run&&s.team.length<5)s.team.push(id)
     }else if(op==='toggle'){
       if(s.until||!valid(id)||!(id in s.xp))return {err:'locked'};
       if(s.team.includes(id))s.team=s.team.filter(j=>j!==id);
@@ -419,6 +523,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

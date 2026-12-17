@@ -62,8 +62,33 @@ function withSignatures(html){
  const patched=applyHooks(ui,hooks);
  return html.slice(0,from)+rules+html.slice(end,view)+skills+'\n'+(patched||ui)+html.slice(to)
 }
+// Keep temple controls inside the existing HQ view and its serialized order
+// handler. The server decides random outcomes for account saves.
+function withTemple(html){
+ const start=html.indexOf('const HeroCamp='),end=html.indexOf('function menuToggle(',start);
+ if(start<0||end<0)return html;
+ const hooks=[
+  ['const hqMsg={', "const hqMsg={vaultBusy:'ตรวจสอบทีมและรอบสำรวจที่ยังไม่จบ',vaultLimit:'ครบสิทธิ์วันนี้แล้ว',"],
+  ['if(HeroCamp.film)return;', 'if(HeroCamp.film)return;\n if(HeroCamp.tab===8&&HeroCamp.templeDay!==Commander.templeDay(now)){hqView();return}'],
+  ["ACC&&srvAcc()&&op==='collect'?{}", "ACC&&srvAcc()&&(op==='collect'||op.startsWith('vault'))?{}"],
+  ['msg=({build:',"msg=({vaultEnter:'เข้าวิหารขุมดาวแล้ว',vaultDoor:'สำรวจห้องแล้ว',vaultTake:'รับสมบัติแล้ว',vaultPartial:'รับสมบัติเท่าที่เก็บได้แล้ว',build:"],
+  ['const train=s.trip!==null?', "const train=s.vault.run?btn('tab','กลับวิหาร',8):s.trip!==null?"],
+  ['const deploy=active?', "const deploy=s.vault.run?btn('tab','สำรวจต่อ',8):active?"],
+  ['function expedition(){', "function expedition(){if(s.vault.run)return btn('tab','สำรวจวิหารต่อ',8,false,'gold');"],
+  ['busy=!!s.until&&s.team.includes(i)', 'busy=!!(s.until||s.vault.run)&&s.team.includes(i)'],
+  ["btn('toggle',s.until?", "s.vault.run?btn('tab','กลับวิหาร',8):btn('toggle',s.until?"],
+  ["nav(7,'บอสสัปดาห์')", "nav(7,'บอสสัปดาห์')+nav(8,s.vault.run?'สำรวจต่อ':'ล่าสมบัติ')"],
+  ['tab===6?district()', 'tab===8?hqTemple(s,now,btn):tab===6?district()'],
+  ["if($('exTrail'))hqTrail", "if(tab===8){HeroCamp.templeDay=C.templeDay(now);if($('treasureScene'))hqTempleScene($('treasureScene'),s,now)}\n if($('exTrail'))hqTrail"]
+ ];
+ const ui=applyHooks(html.slice(start,end),hooks);
+ if(!ui)return html;
+ const scene=fs.readFileSync(path.join(__dirname,'treasure.js'),'utf8');
+ const css='<style>#hq nav button[data-id="8"]{grid-column:1/-1;border-color:#cb9b4b!important;color:#ffda8f!important}#hq nav button.gold[data-id="8"]{color:#352310!important}</style>';
+ return (html.slice(0,start)+ui+scene+'\n'+html.slice(end)).replace('</head>',css+'</head>')
+}
 function pageBytes(file){
- const html=withSignatures(withBossReplay(fs.readFileSync(file,'utf8')));
+ const html=withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8'))));
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){
