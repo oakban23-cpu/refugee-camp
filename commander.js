@@ -27,14 +27,43 @@ const Commander = (()=>{
     const value=([base,step])=>base+step*(rank-1);
     return {i,rank,key:skill.key,name:skill.name,color:skill.color,battle:value(skill.battle),trip:value(skill.trip)}
   }
+  // Version 1 enabled signatures. Version 2 also enables job combinations.
+  // Resolve by job, once per recipe. The first slot only identifies the
+  // animation source, so reordering a team never changes its trip bonuses.
+  const skillVersion=2;
+  const combos=[
+    {name:'โล่ศรัทธา',jobs:[0,4],trip:{chance:4},boss:{shield:10},color:'#70ddff'},
+    {name:'ค้อนเพลิง',jobs:[1,7],trip:{rare:4},boss:{focus:130},color:'#ffa45d'},
+    {name:'ตาเหยี่ยว',jobs:[2,6],trip:{chest:8},boss:{all:50},color:'#87efb5'},
+    {name:'เงาอัสนี',jobs:[3,5],trip:{chance:5},boss:{focus:150},color:'#d6a6ff'},
+    {name:'เขี้ยวประสาน',jobs:[8,1],trip:{chest:7},boss:{shield:8},color:'#ffd478'},
+    {name:'ศรดารา',jobs:[3,2],trip:{rare:3},boss:{all:45},color:'#f7a8d7'}
+  ];
+  function comboGuide(ids){
+    const slots=new Map();
+    ids.forEach((id,j)=>{
+      if(valid(id)&&!slots.has(heroes[id].job))slots.set(heroes[id].job,j)
+    });
+    return combos.map(c=>({...c,positions:c.jobs.map(job=>slots.get(job)??-1),
+      missing:c.jobs.filter(job=>!slots.has(job))}))
+  }
+  const activeCombos=ids=>comboGuide(ids).filter(c=>!c.missing.length);
+  const combosEnabled=s=>s.trip===null||s.tripSkills===skillVersion;
+  const tripCombos=s=>combosEnabled(s)?activeCombos(s.team):[];
+  const bossCombos=b=>b.bossSkills===skillVersion?activeCombos(b.units.map(u=>u?.i)):[];
+  function comboBonus(list,mode){
+    const totals={chance:0,chest:0,rare:0,shield:0,focus:0,all:0};
+    for(const c of list)for(const [key,value] of Object.entries(c[mode]))totals[key]+=value;
+    return totals
+  }
   // A trip already in progress at upgrade keeps its original odds. The team
   // and stars are locked until collection, so only the rule version is needed.
   function tripSkills(s){
-    if(s.trip!==null&&s.tripSkills!==1)return [];
+    if(s.trip!==null&&!s.tripSkills)return [];
     return s.team.map(i=>signature(i,s.stars[i])).filter(Boolean)
   }
   function bossSkills(b){
-    if(b.bossSkills!==1)return [];
+    if(!b.bossSkills)return [];
     const list=[];
     b.units.forEach((u,j)=>{
       const skill=u&&signature(u.i,u.star);
@@ -98,13 +127,14 @@ const Commander = (()=>{
   function forecast(s,id){
     const skill=Object.fromEntries(tripSkills(s).map(v=>[v.key,v.trip]));
     const power=s.team.reduce((n,i)=>n+stats(s,i).power,0);
+    const bonus=comboBonus(tripCombos(s),'trip');
     const lodging=s.trip===null?s.camp.levels[2]*3:s.camp.boost;
     const base=Math.floor(100*power/routes[id].target)+lodging;
     const xpBonus=skill.nova||0;
     return {
-      chance:s.team.length?Math.min(100,base+(skill.ward||0)):0,
-      chest:(s.team.some(i=>heroes[i].job===6)?30:10)+(skill.pack||0),
-      rare:tier3[id]+(skill.forge||0),xp:tripXP(id,xpBonus),xpBonus
+      chance:s.team.length?Math.min(100,base+(skill.ward||0)+bonus.chance):0,
+      chest:(s.team.some(i=>heroes[i].job===6)?30:10)+(skill.pack||0)+bonus.chest,
+      rare:tier3[id]+(skill.forge||0)+bonus.rare,xp:tripXP(id,xpBonus),xpBonus
     }
   }
   const chance=(s,id)=>forecast(s,id).chance;
@@ -158,7 +188,7 @@ const Commander = (()=>{
   function guardClean(v,xp){
     const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
       at:amt(b.at,Number.MAX_SAFE_INTEGER),tier:amt(b.tier,5)||1,help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
-      ...(b.bossSkills===1?{bossSkills:1}:{}),
+      ...([1,skillVersion].includes(b.bossSkills)?{bossSkills:b.bossSkills}:{}),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
       units:nine(j=>{
         const u=b.units[j];
@@ -169,7 +199,7 @@ const Commander = (()=>{
       pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
   }
   function muster(s,at,help=0){
-    return {at,help,bossSkills:1,tier:s.camp.levels[0],fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
+    return {at,help,bossSkills:skillVersion,tier:s.camp.levels[0],fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
   }
   // A report holds only the deployed units as they were when the wave started.
   // Each lane takes its own hits, then overflow passes through the common wall to the gate.
@@ -185,6 +215,8 @@ const Commander = (()=>{
     });
     // Calculate from the report only. Old reports never gain skills on replay.
     const skills=bossSkills(b),ward=[0,0,0],strike=[0,0,0];
+    const pairs=bossCombos(b),bonus=comboBonus(pairs,'boss');
+    const focus=b.week?giantAt(b.week)[1]:1;
     let forge=0;
     for(const v of skills){
       if(v.key==='ward')ward[v.lane]=v.battle;
@@ -197,13 +229,14 @@ const Commander = (()=>{
       const boss=!!b.week||n%5===0,base=b.week?400+200*n+25*n*n:[140,220,320,440,615,610,760,930,1140,1540][n-1];
       const before=[wall,gate],skill=b.help&&n%5===0?b.help:0;
       const strikes=lanes.map((p,j)=>{
-        const focus=b.week?giantAt(b.week)[1]:1;
         const target=Math.round(base*(b.week?1:raidPercent(b.tier)/100)*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
-        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0))+(boss?strike[j]:0);
+        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0))+
+          (boss?strike[j]+bonus.all+(j===focus?bonus.focus:0):0);
         score+=Math.min(target,attack);
         const leak=Math.max(0,target-attack);
         const raw=leak*.39*(skill===2?.25:1);
-        const damage=Math.ceil(boss&&ward[j]?raw*(100-ward[j])/100:raw);
+        const afterWard=boss&&ward[j]?raw*(100-ward[j])/100:raw;
+        const damage=Math.ceil(boss&&bonus.shield?afterWard*(100-bonus.shield)/100:afterWard);
         return {target,attack,damage}
       });
       const damage=strikes.reduce((n,l)=>n+l.damage,0);
@@ -213,7 +246,8 @@ const Commander = (()=>{
       const extra=gate>0&&boss?Math.min(wallMax-wall-heal,forge):0;
       wall+=heal+extra;
       steps.push({n,boss,before,wall,gate,strikes,heal:heal+extra,damage,skill,
-        ...(boss&&skills.length?{skills,extra}:{})})
+        ...(boss&&skills.length?{skills,extra}:{}),
+        ...(boss&&pairs.length?{combos:pairs}:{})})
     }
     const win=gate>0,cleared=steps.length-(win?0:1);
     return {steps,win,cleared,wallMax,score:score+gate+wall,gold:total?cleared*30+(win?200:0):0,dust:total?Math.floor(cleared/3)+(win?3:0):0}
@@ -255,7 +289,7 @@ const Commander = (()=>{
     const bonus=amt(last?.xpBonus,minXP+stepXP*5);
     return {xp,team,until,camp:campData(v?.camp),contest:contest(v?.contest),guard:guardClean(v?.guard,xp),seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
       stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip,
-      ...(trip!==null&&v?.tripSkills===1?{tripSkills:1}:{}),
+      ...((trip!==null&&[1,skillVersion].includes(v?.tripSkills))?{tripSkills:v.tripSkills}:{}),
       last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus,bonus>=minXP&&(bonus-minXP)%stepXP===0?bonus:0):null}
   }
   function offers(period,level=1){
@@ -345,7 +379,7 @@ const Commander = (()=>{
       else return {err:'full'}
     }else if(op==='depart'){
       if(s.until||!s.team.length||!routeOK(id))return {err:'locked'};
-      c.boost=c.levels[2]*3;s.trip=id;s.tripSkills=1;s.until=now+routes[id].min*60000
+      c.boost=c.levels[2]*3;s.trip=id;s.tripSkills=skillVersion;s.until=now+routes[id].min*60000
     }else if(op==='collect'){
       if(s.trip===null||now<s.until)return {err:'locked'};
       loot=s.last=roll(s,random);
@@ -385,6 +419,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

@@ -184,6 +184,20 @@ function drawCampBoss(b,w,team,kind,p,reduced){
   }
   w.strikes.forEach(enemy);
   team.forEach(hero);
+  // Every valid pair contributes. Feature a different pair each boss wave.
+  if(w.combos?.length&&!reduced){
+   const cycle=b.week?w.n-1:w.n/5-1;
+   const pair=w.combos[cycle%w.combos.length];
+   const origins=pair.positions.map(j=>[xAt(j%3),147+58*Math.floor(j/3)]);
+   const u=ramp(.07,.59);
+   if(u>0&&u<1){
+    const target=pair.boss.shield?[210,274]:[xAt(focus),78];
+    hqComboFx(pair,origins,target,u);
+    const labelX=xAt(focus===2?0:2);
+    g.fillStyle='#091527e0';g.beginPath();g.roundRect(labelX-84,21,168,24,10);g.fill();
+    text('คอมโบ  /  '+pair.name,labelX,38,pair.color,14)
+   }
+  }
   if(w.skill&&p>.21&&p<.82){
    g.save();g.globalAlpha*=Math.min(1,ramp(.21,.32),1-ramp(.69,.82));
    for(const x of [94,210,326]){

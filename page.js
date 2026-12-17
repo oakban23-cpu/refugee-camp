@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib');
 const {promisify}=require('node:util');
 const gzip=promisify(zlib.gzip),brotli=promisify(zlib.brotliCompress);
-const COMBAT_TAG='<script src="/expedition-combat.js?v=2"></script>';
+const COMBAT_TAG='<script src="/expedition-combat.js?v=3"></script>';
 // Do not inject part of a feature if an HTML export has changed.
 function applyHooks(section,hooks){
  for(const [anchor,replacement] of hooks){
@@ -43,19 +43,21 @@ function withSignatures(html){
        to=html.indexOf('function menuToggle(',view);
  if(from<0||end<0||view<0||to<0)throw Error('Unknown Commander export');
  const rules=fs.readFileSync(path.join(__dirname,'commander.js'),'utf8');
- const skills=fs.readFileSync(path.join(__dirname,'hero-skills.js'),'utf8');
+ const skills=['hero-skills.js','team-combos.js'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n');
  const ui=html.slice(view,to);
  const hooks=[
-  [`'<div class="hqstats">`,`hqSkillCard(s,i)+'<div class="hqstats">`],
+  [`'<div class="hqstats">`,`hqSkillCard(s,i)+(tab===2?hqComboHint(s,i):'')+'<div class="hqstats">`],
   [`'<div class="exHero">`,`hqSkillCard(s,i,true)+'<div class="exHero">`],
-  ['armory():top+', "armory():top+(tab===1?hqSkillBook(s):'')+"],
-  [`const strip='<div class="hqrow">`,`const strip=hqSkillTeam(C.tripSkills(s),'trip')+'<div class="hqrow">`],
+  ['armory():top+', "armory():top+(tab===1?hqSkillBook(s):hqComboPanel(s,null,true))+"],
+  [`const strip='<div class="hqrow">`,`const strip=hqComboPanel(s)+hqSkillTeam(C.tripSkills(s),'trip')+'<div class="hqrow">`],
   ['const odds=C.chance(s,i),','const rates=C.forecast(s,i),odds=rates.chance,'],
   ["money(r.xp)+' EXP / คน", "money(rates.xp)+' EXP / คน"],
   ["+r.dust+' เศษดาว</div>'+","+r.dust+' เศษดาว<br>อุปกรณ์ดารา '+rates.rare+'%</div>'+"],
   [`(s.team.some(i=>C.heroes[i].job===6)?'30% (มีนักสำรวจ)':'10% หรือ 30% เมื่อมีนักสำรวจ')`,`(C.forecast(s,0).chest+'% เมื่อชนะ')`],
-  [`'<div class="gdStrip">`,`hqSkillTeam(C.bossSkills(film),'guard')+'<div class="gdStrip">`],
-  [`(cards?'<div class="gdBench">`,`hqSkillTeam(C.bossSkills(C.muster({...s,guard:{grid}},now)),'guard')+(cards?'<div class="gdBench">`]
+  [`'<div class="gdStrip">`,`hqComboPanel(s,film)+hqSkillTeam(C.bossSkills(film),'guard')+'<div class="gdStrip">`],
+  ['const slot=(i,j)=>{','const preview=C.muster({...s,guard:{grid}},now);const slot=(i,j)=>{'],
+  ['(HeroCamp.confirm===0?', 'hqComboPanel(s,C.muster(view,now))+(HeroCamp.confirm===0?'],
+  [`(cards?'<div class="gdBench">`,`hqComboPanel(s,preview,true)+hqSkillTeam(C.bossSkills(preview),'guard')+(cards?'<div class="gdBench">`]
  ];
  const patched=applyHooks(ui,hooks);
  return html.slice(0,from)+rules+html.slice(end,view)+skills+'\n'+(patched||ui)+html.slice(to)

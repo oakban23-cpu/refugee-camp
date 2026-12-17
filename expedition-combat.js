@@ -14,13 +14,16 @@ hqTrail = function hqTrail(cv,s){
  c.fillStyle=tint;c.fillRect(0,0,400,176);
  const shade=c.createLinearGradient(0,0,0,176);shade.addColorStop(0,'#080e22b3');shade.addColorStop(.48,'#0000');shade.addColorStop(1,'#090e255c');c.fillStyle=shade;c.fillRect(0,0,400,176);
  const signatures=new Map((Commander.tripSkills?.(s)||[]).map(v=>[v.i,v]));
+ const pairs=Commander.tripCombos?.(s)||[];
  const members=s.team.map((id,index)=>({id,index,signature:signatures.get(id),job:Commander.heroes[id].job,look:hqLook(id),power:Commander.stats(s,id).power}));
  const frontJobs=[0,1,5,7],front=members.filter(m=>frontJobs.includes(m.job)),back=members.filter(m=>!frontJobs.includes(m.job)),spots=new Map();
  // Preserve turn order, but paint the more distant rank first.
  const paintOrder=back.concat(front);
  const place=(row,x,y)=>row.forEach((m,j)=>spots.set(m.id,{x:x-j*Math.min(60,(x-33)/Math.max(1,row.length-1)),y}));
  place(front,196,128);place(back,back.length>=4?190:147,74);
- const still=matchMedia('(prefers-reduced-motion: reduce)').matches,cycleLength=6.35,actionStart=.38,actionGap=.88,actionLength=.72;
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches,actionStart=.38,actionGap=.88,actionLength=.72;
+ const counter=pairs.length?actionStart+members.length*actionGap+.3:5.08;
+ const cycleLength=pairs.length?counter+2.28:6.35;
  const skillNames=['โล่สุริยัน','ผ่าปฐพี','ศรสามสาย','อสนีบาต','พรคุ้มครอง','เงาสังหาร','บ่วงพฤกษา','ค้อนอุกกาบาต','จิ้งจอกเพลิง'];
  const skillColors=['#ffd36a','#ff9a48','#9de5ff','#c9a2ff','#8ff0c1','#ff6b83','#8ee28b','#ffbd72','#ff9850'];
  function line(x1,y1,x2,y2,color,width,alpha=1){g.save();g.globalAlpha=alpha;g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.restore()}
@@ -41,7 +44,6 @@ hqTrail = function hqTrail(cv,s){
   else if(job===8){const fx=px+22+(tx-px-22)*Math.min(1,u*1.3),fy=py-10+(ty-py+10)*Math.min(1,u*1.3);fox(fx,fy,u);if(impact)burst(tx,ty,'#ff9850',m.index+8)}
   g.restore();
   if(m.signature)hqSignatureFx(m.signature,Math.min(247,px+35),py-3,u);
-  else if(u>.56)label(skillNames[job],Math.max(25,Math.min(370,px)),Math.max(23,py-29),color)
  }
  let last=-1000;
  function paint(t){
@@ -52,12 +54,15 @@ hqTrail = function hqTrail(cv,s){
    g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);g.drawImage(bg,0,0,400,176);
    const T=t/1000,phase=T%cycleLength,cycle=Math.floor(T/cycleLength);let activeIndex=-1,actorU=0;
    for(let j=0;j<members.length;j++){const u=(phase-(actionStart+j*actionGap))/actionLength;if(u>=0&&u<=1){activeIndex=j;actorU=u;break}}
-   const impact=activeIndex>=0&&actorU>.68&&actorU<.9,enemyAttack=phase>5.08&&phase<5.72,enemyU=enemyAttack?(phase-5.08)/.64:0;
+   const pair=pairs.length?pairs[cycle%pairs.length]:null;
+   const pairU=pair&&!still?(phase-counter-.69)/1.5:-1;
+   const finisher=pairU>.54&&pairU<.67;
+   const impact=activeIndex>=0&&actorU>.68&&actorU<.9,enemyAttack=phase>counter&&phase<counter+.64,enemyU=enemyAttack?(phase-counter)/.64:0;
    const mx=311+Math.cos(T*1.6)*11-(enemyAttack?Math.sin(enemyU*Math.PI)*24:0),my=108+Math.sin(T*2)*3;
    const target=front[0]||members[0],targetSpot=target?spots.get(target.id):{x:150,y:110};
-   g.save();g.translate(mx,my);g.scale(1.75,1.75);cpShadow(0,14,17);drawMonT(0,0,k%3,T,-1,0,impact?.48:0,[1,2,1,2,3,4][k]);g.restore();
+   g.save();g.translate(mx,my);g.scale(1.75,1.75);cpShadow(0,14,17);drawMonT(0,0,k%3,T,-1,0,(impact||finisher)?.48:0,[1,2,1,2,3,4][k]);g.restore();
    const hitCount=members.filter((m,j)=>phase>actionStart+j*actionGap+actionLength*.68).length;
-   g.save();g.fillStyle='#101827c9';g.fillRect(mx-25,my-31,50,4);g.fillStyle='#f0785e';g.fillRect(mx-24,my-30,48*(1-hitCount*.68/Math.max(1,members.length)),2);g.restore();
+   g.save();g.fillStyle='#101827c9';g.fillRect(mx-25,my-31,50,4);g.fillStyle='#f0785e';g.fillRect(mx-24,my-30,48*Math.max(0,1-hitCount*.68/Math.max(1,members.length)-.32*Math.max(0,Math.min(1,(pairU-.54)*5))),2);g.restore();
    paintOrder.forEach(m=>{
     const j=m.index,spot=spots.get(m.id)||{x:160,y:105},u=activeIndex===j?actorU:-1,dash=frontJobs.includes(m.job)?35:m.job===6?15:0;
     const px=spot.x+(u>=0?Math.sin(u*Math.PI)*dash:0)+(enemyAttack&&m.id===target?.id?Math.sin(enemyU*34)*2:0);
@@ -71,10 +76,18 @@ hqTrail = function hqTrail(cv,s){
    });
    if(activeIndex>=0){
     const m=members[activeIndex],v=m.signature;
-    label(v?Commander.heroes[m.id].name+'  /  '+v.name+'  '+v.rank+' ดาว':'COMBO ×'+(activeIndex+1),200,18,v?.color||'#ffe5a5',v?13:10);
+    const title=v?v.name+'  '+v.rank+' ดาว':skillNames[m.job];
+    label(Commander.heroes[m.id].name+'  /  '+title,200,18,v?.color||'#ffe5a5',v?13:11);
     if(impact)burst(mx-20,my-8,v?.color||skillColors[m.job],cycle+activeIndex)
    }
    else if(enemyAttack)label('ศัตรูสวนกลับ!',200,18,'#ffb0a0',10);
+   if(pairU>0&&pairU<1){
+    const sources=pair.positions.map(j=>spots.get(members[j].id));
+    const origins=sources.map(o=>[o.x,o.y]);
+    hqComboFx(pair,origins,[mx-8,my-5],pairU);
+    label('คอมโบ  /  '+pair.name,200,18,pair.color,14);
+    label(pair.positions.map(j=>Commander.heroes[members[j].id].name).join(' + '),200,33,'#fff8e3',10)
+   }
    if(enemyAttack&&members.some(m=>m.job===0||m.job===4)){g.strokeStyle='#9debd0';g.lineWidth=2;g.globalAlpha=.72;g.beginPath();g.arc(targetSpot.x,targetSpot.y,22+enemyU*5,0,Math.PI*2);g.stroke();g.globalAlpha=1}
    g.fillStyle='#f5e8c9';g.font='bold 9px "Noto Sans Thai", system-ui, sans-serif';g.textAlign='left';g.fillText('แนวหน้า '+front.length+' · แนวหลัง '+back.length,9,166);
    g.textAlign='right';g.fillStyle='#ffdf9a';g.fillText('ทีมพลัง '+members.reduce((n,m)=>n+m.power,0).toLocaleString('en-US'),391,166)

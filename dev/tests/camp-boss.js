@@ -27,7 +27,7 @@ async function page(file,encoding){
   {writeHead(code){status=code},end(data){payload=data}});
  assert.equal(status,200);
  const html=(encoding==='gzip'?zlib.gunzipSync(payload):payload).toString();
- for(const token of ['function drawCampBoss(','function hqReplay(','/expedition-combat.js?v=2','function campBossDrills('])
+ for(const token of ['function drawCampBoss(','function hqReplay(','/expedition-combat.js?v=3','function campBossDrills('])
   assert.equal(html.split(token).length,2,token);
  const source=html.split('<script>').find(s=>s.includes('function hqReplay(')).split('</script>')[0];
  new vm.Script(source);
