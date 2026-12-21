@@ -20,15 +20,19 @@ const monsterFinish=(()=>{
  }
  function hit(m,d,ck){
   const code=encode(m,ck);
-  if(isHost())dmgMon(m.id,d,code);
+  if(isHost())dmgMon(m.id,d,code,uid);
   else hitBuf.push(code?[m.id,Math.round(d),0,0,0,code]:[m.id,Math.round(d)])
  }
- function record(m,d,code){
-  if(m.hp>0&&d>=m.hp&&m.t<3)kills.set(m,valid(code))
+ function record(m,d,code,owner){
+  if(m.hp>0&&d>=m.hp&&m.t<3)kills.set(m,{code:valid(code),owner})
  }
- function trackDot(m,v,code){if(v>0&&v>=(m.dotD||0))dots.set(m,valid(code))}
- function recordDot(m){record(m,m.dotD,dots.get(m))}
- function codeOf(m){return kills.get(m)||0}
+ function trackDot(m,v,code,owner){if(v>0&&v>=(m.dotD||0))dots.set(m,{code:valid(code),owner})}
+ function recordDot(m){const hit=dots.get(m);record(m,m.dotD,hit?.code,hit?.owner)}
+ function codeOf(m){return kills.get(m)?.code||0}
+ function ownerOf(m){
+  if(m.pv||m.wb||m.mir||m.dum||m.gone||m.wsp||m.hg||m.mr||m.ank)return '';
+  return kills.get(m)?.owner||''
+ }
  let shot=null,nextShot=0,tracking=null,zone=-1;
  function clear(){bodies.length=receipts.length=0;shot=null;nextShot=0;zone=curMap}
  // A remote one-hit kill can remove an enemy between two world snapshots.
@@ -54,7 +58,7 @@ const monsterFinish=(()=>{
   }
   if(best<0)return false;
   const [receipt]=receipts.splice(best,1);
-  kills.set(m,receipt.code);return true
+  kills.set(m,{code:receipt.code});return true
  }
  function oval(c,x,y,w,h,color,a=0){
   c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,a,0,tau);c.fill()
@@ -522,6 +526,6 @@ const monsterFinish=(()=>{
   finShade(){noise(.08,.17,4800);tone(890,.15,'triangle',.09,120);noise(.16,.21,1500,.07)},
   finLight(){for(const [i,f] of [523,784,1046,1318].entries())tone(f,.75,'sine',.092,f*1.003,i*.11)}
  };
- return {spawn,confirm,confirmed,encode,hit,record,trackDot,recordDot,codeOf,sounds,
+ return {spawn,confirm,confirmed,encode,hit,record,trackDot,recordDot,codeOf,ownerOf,sounds,
   handled:m=>handled.has(m),world,screen,clear,rend,splat,eye,get tracking(){return !!tracking}}
 })();

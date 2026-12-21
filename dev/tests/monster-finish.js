@@ -29,7 +29,7 @@ for(const file of ['public/index.html','dev/src/index.html']){
  const g=canvas().getContext();
  const app=vm.createContext({g,ov,performance:{now:()=>now},document:{createElement:canvas,hidden:false},
   localStorage:{getItem:()=>prefs,setItem:(_,v)=>{prefs=v}},matchMedia:()=>motion,curMap:1,
-  me:{cls:'melee',x:120,y:230,down:-.016},cam:{x:0,y:0},ZM:{z:1},W:360,H:500,
+  uid:'viewer',over:false,me:{cls:'melee',x:120,y:230,down:-.016},cam:{x:0,y:0},ZM:{z:1},W:360,H:500,
   mons:[],MT:[{r:11},{r:9},{r:15}],MPC:{base:[0,0,1]},MON_CUR:null,EYEBLUR:0,shk:0,
   LOWQ:false,LITEQ:false,bTheme:()=>1,shOf:()=>0,szOf:()=>1,inView:()=>true,sfx:n=>sounds.push(n),
   drawMon(){renders++;app.fx.eye(1,2)},hdr:()=>'',CFGFS:[[1,'100%']],GQ:'high',muted:false,musOn:true});
@@ -39,7 +39,7 @@ for(const file of ['public/index.html','dev/src/index.html']){
   'function choose(b){'+block('if(b.dataset.setk)','if(b.dataset.sett)')+'}',
   block('function rng(a)','\n'),block('function mpcRender(','function mpcVar('),
   block('const monsterFinish=','function mCorpseDraw('),block('function mCorpseTick()','setTimeout('),
-  'Object.assign(globalThis,{fx:monsterFinish,settings:CFGV,seen:MLAST,stock:MCORP})'
+  'Object.assign(globalThis,{fx:monsterFinish,chain:killStreak,settings:CFGV,seen:MLAST,stock:MCORP})'
  ].join('\n');
  run(code);
  const {fx,settings,seen,stock}=app;
@@ -54,7 +54,12 @@ for(const file of ['public/index.html','dev/src/index.html']){
   assert.equal(JSON.parse(prefs).fs,1.2)
  }
  const screen=dt=>{images=0;fx.screen(now+dt);assert.equal(depth,0);return images};
- assert.equal(settings.finish,2);tick();
+ assert.equal(settings.finish,2);assert.equal(settings.streak,2);tick();
+ for(const n of [0,1,2]){
+  app.choose({dataset:{setk:'streak',setv:String(n)}});ov.hidden=true;
+  assert.equal(JSON.parse(prefs).streak,n);assert.equal(settings.finish,2);
+  assert.match(ov.innerHTML,/Kill Streak/);sounds.length=0
+ }
  for(const flags of [{wb:1},{mir:1},{pv:1},{dum:1},{t:3},{t:4},{t:5},{gone:1},{wsp:1},{hg:1},{mr:1},{ank:1}]){
   assert.equal(fx.spawn(monster(1,flags)),false)
  }
@@ -95,14 +100,15 @@ for(const file of ['public/index.html','dev/src/index.html']){
  let host=true;
  const noop=()=>{};
  Object.assign(app,{isHost:()=>host,hitBuf:[],dn:[],dpsAdd:noop,room:{on:(event,fn)=>{listeners[event]=fn}},
-  U:msg=>msg,gainXP:(...a)=>loot.push(a),qKill:(...a)=>loot.push(a),dropLoot:(...a)=>loot.push(a),
+  gainXP:(...a)=>loot.push(a),qKill:(...a)=>loot.push(a),dropLoot:(...a)=>loot.push(a),
   shinyLoot:noop,ekLoot:noop,curseMul:()=>1,lgOn:()=>false,hexR:()=>false,dancR:()=>false,blHit:noop,
   br1:()=>false,lsCapV:()=>0,M:()=>0,critShT:0,hitStop:noop,spark:noop,setProc:noop,
   RVUL:{},RXV:{},lgCrit:noop,tone:(...a)=>audio.push(a),noise:(...a)=>audio.push(a)});
- run([block('function dmgMon(','function hurt('),block('function rxDmg(','function elBroadcast('),
+ const message=(d,attacker)=>({data:{mp:app.curMap,d,attacker}});
+ run([block('const U=m=>','\n'),block('function dmgMon(','function hurt('),block('function rxDmg(','function elBroadcast('),
   block("room.on('hit',",'\n'),block("room.on('xp',",'\n'),
   'function xp(m){const xpOut=[],v3=25,gd3=3,pz=4,gl2=5,SK=0;'+
-  block('xpOut.push([Math.round(m.x),Math.round(m.y),v3,','});')+';return xpOut}'
+  block('const killer=monsterFinish.ownerOf(m);','});')+';return xpOut}'
  ].join('\n'));
  app.LOWQ=false;app.me.mh=app.me.hp=120;settings.shk=1;
  const cases=[['melee',undefined,'Blade'],['archer','frost','Arrow'],['mage','mage','Fire'],
@@ -116,11 +122,11 @@ for(const file of ['public/index.html','dev/src/index.html']){
   const packet=app.hitBuf.splice(0);
   assert.equal(packet[0][5],code);const damage=cls==='mage'?125:100;assert.equal(packet[0][1],damage);
   host=true;app.me.cls='sup';choose(0);
-  listeners.hit({data:packet});assert.equal(victim.hp,100-damage);
+  listeners.hit(message(packet,'striker'));assert.equal(victim.hp,100-damage);
   app.dmgMon(victim.id,1,1);assert.equal(fx.codeOf(victim),code);
   const data=app.xp(victim);
-  assert.deepEqual(Array.from(data[0]),[150,230,25,3,4,5,0,0,0,0,198,code]);
-  choose(2);listeners.xp({data});
+  assert.deepEqual(Array.from(data[0]),[150,230,25,3,4,5,0,0,0,0,198,code,'striker']);
+  choose(2);listeners.xp(message(data));
   assert.deepEqual(loot.splice(0),[[150,230,25],[150,230,0,0],[150,230,3,4,5]]);
   assert.equal(fx.confirmed(monster(201),now),false);
   const replica=monster(198,{hp:100,x:50});
@@ -145,11 +151,25 @@ for(const file of ['public/index.html','dev/src/index.html']){
  app.dmgMon(shield.id,90,1);assert.equal(shield.hp,50);assert.equal(fx.codeOf(shield),0);
  host=false;app.me.cls='assn';const poison=fx.encode(dot);assert.equal((poison-1)%16,8);
  app.rxCC(dot,'t',45,4);host=true;app.me.cls='mage';
- listeners.hit({data:app.hitBuf.splice(0)});app.rxCC(dot,'n',15,5);
- app.rxHostTick(dot,1.01);assert.equal(dot.hp,-.25);assert.equal(fx.codeOf(dot),poison);
- listeners.hit({data:[[44,20]]});assert.equal(legacy.hp,0);assert.equal(fx.codeOf(legacy),0);
+ listeners.hit(message(app.hitBuf.splice(0),'rogue'));app.rxCC(dot,'n',15,5);
+ app.rxHostTick(dot,1.01);assert.equal(dot.hp,-.25);assert.equal(fx.codeOf(dot),poison);assert.equal(fx.ownerOf(dot),'rogue');
+ listeners.hit(message([[44,20]]));assert.equal(legacy.hp,0);assert.equal(fx.codeOf(legacy),0);
  const ice=monster(15,{hp:25});app.mons=[ice];app.rxDmg(ice,30,undefined,'frost');
  assert.equal(fx.codeOf(ice),fx.encode(ice,'frost'));
+ // Shared rewards, older messages and duplicate notifications must not add kills.
+ const chain=app.chain;
+ assert.equal(chain.count,0);
+ assert.equal(fx.ownerOf(ice),app.uid);
+ app.xp(ice);assert.equal(chain.count,1);
+ const near=[150,230,25,3,4,5,0,0,0,0,499,11,app.uid];
+ listeners.xp(message([near,near]));assert.equal(chain.count,2);
+ listeners.xp(message([[...near.slice(0,10),500,1,'other'],near.slice(0,10)]));
+ listeners.xp({data:{mp:999,d:[[...near.slice(0,10),501,1,app.uid]]}});
+ assert.equal(chain.count,2);
+ for(const flags of ['dum','mir','pv','wb','gone','ank','wsp','hg','mr']){
+  const prop=monster(501,{hp:3,[flags]:true});
+  fx.record(prop,4,1,app.uid);assert.equal(fx.ownerOf(prop),'')
+ }
  for(const bad of [-1,97,'4',2.5,{},null]){
   const mob=monster(21,{hp:10});fx.record(mob,10,bad);assert.equal(fx.codeOf(mob),0)
  }

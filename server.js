@@ -123,7 +123,9 @@ function onEmit(c,m){
   if(k==='nmq'){nameReq(c,pl&&pl.d);return}
   if(!c.p||!pl||typeof pl!=='object')return;
   const mp=c.p.mp,d=pl.d,host=hostByMap[mp];
-  const wrap=x=>JSON.stringify({t:'emit',k,d:{mp,d:x},from:c.id});
+  // Tag each forwarded hit batch with the sender's current presence, including
+  // buffered hits handed to a new host. Do not trust an ID in a damage row.
+  const wrap=x=>JSON.stringify({t:'emit',k,d:{mp,d:x,attacker:k==='hit'?c.uid:undefined},from:c.id});
   if(k==='lbs'){if(!d||typeof d!=='object')return;const key=String(d.k||'');if(!/^(m[1-4678]|m10|d[1-37]|tw|wb|pv|s\d{4}|[nq]\d{6})$/.test(key))return;const ss=/^s\d{4}$/.test(key),nw=/^[nq]\d{6}$/.test(key),hi=lbHi(key),t=+d.t;if(hi?!(t>=1&&t<(ss?100000:nw?191:1e12)):!(t>=5&&t<36000))return;
     const row={n:String(d.n||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,12)||'ผู้เล่น',c:String(d.cls||'').slice(0,8),l:num(d.lv|0,1,99,1),t:hi?Math.round(t):Math.round(t*10)/10,p:num(d.pc|0,1,99,1),u:c.uid||'',at:Date.now()};
     {const why=lbBlock(key,row,hi);if(why){lbRej(key,row,why);return}}
