@@ -748,6 +748,8 @@ function adminRoute(req,res){const H={'Cache-Control':'no-store','X-Robots-Tag':
   if(AFALL.n>=40&&now-AFALL.t<10*60e3)return J(429,{err:'locked',wait:Math.ceil((10*60e3-(now-AFALL.t))/1000)});
   if(!adminOk(req)){const g=f&&now-f.t<10*60e3?f:{n:0,t:now};g.n++;g.t=now;AFAIL.set(ip,g);if(now-AFALL.t>10*60e3)AFALL={t:now,n:0};if(++AFALL.n===40)console.log('⚠️ มีการเดารหัสผู้ดูแลผิดเกิน 40 ครั้ง · ล็อกหน้า admin 10 นาที');if(AFAIL.size>500)AFAIL.clear();return J(401,{err:'bad'})}
   AFAIL.delete(ip);
+  // Use the same authentication and throttling as /admin without sending player data.
+  if(req.url==='/admin/gm')return req.method==='POST'?J(200,{gm:true}):J(405,{err:'post'});
   if(req.url.startsWith('/admin/api'))return J(200,adminData());
   if(req.url.startsWith('/admin/chat'))return J(200,chatQuery(new URL(req.url,'http://x').searchParams));
   if(req.method!=='POST')return J(405,{err:'post'});
