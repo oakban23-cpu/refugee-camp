@@ -11,6 +11,18 @@ const server=http.createServer((req,res)=>{
   if(req.url==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({v:SRV_V,up:Math.round(process.uptime())}))}
   if(req.url==='/admin'||req.url.startsWith('/admin/'))return adminRoute(req,res);
   if(req.url.startsWith('/api/acc/'))return accRoute(req,res);
+  if (req.url.split('?')[0] === '/corpse-fusion') {
+    const demo = path.join(__dirname, 'public', 'corpse-fusion.html');
+    return fs.readFile(demo, (err, html) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        'Content-Length': html.length
+      });
+      res.end(html);
+    });
+  }
   if(req.url.split('?')[0]==='/privacy'){return fs.readFile(path.join(__dirname,'public','privacy.html'),(e,b)=>{if(e){res.writeHead(404);return res.end()}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=3600'});res.end(b)})}
   if(req.url==='/stats'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(stats()))}
   /* v492 ติดตั้งเป็นแอป: ไฟล์รายละเอียดแอป + service worker (ไม่แคช ให้ได้รุ่นล่าสุดเสมอ) */
