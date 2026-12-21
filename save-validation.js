@@ -6,8 +6,9 @@ const record=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const int=(x,max,min=0)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 function item(x,slot){
   if(!record(x)||!slots.includes(x.sl)||(slot&&slot!==x.sl))return false;
-  if(!int(x.r,6)||!int(x.L,22,1)||!int(x.u,30)||!record(x.st))return false;
-  if(x.ss!==undefined&&(!int(x.ss,6,1)||x.r<4))return false;
+  if(!int(x.r,6)||!int(x.L,x.ss===7?23:22,1)||!int(x.u,30)||!record(x.st))return false;
+  if(x.ss!==undefined&&(!int(x.ss,7,1)||x.r<4))return false;
+  if(x.ss===7&&(x.L!==23||x.r!==6||x.cz!==1))return false;
   const scale=1+Math.max(0,x.L-12)*.04;
   return Object.entries(x.st).every(([k,v])=>{
     const bonus=x.r===6&&['hp','dm','mp','reg','cr','as','cdm'].includes(k)?1.22:1;
