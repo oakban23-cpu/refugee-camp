@@ -55,6 +55,12 @@ for(const file of ['public/index.html','dev/src/index.html']){
  }
  const screen=dt=>{images=0;fx.screen(now+dt);assert.equal(depth,0);return images};
  assert.equal(settings.finish,2);assert.equal(settings.streak,2);tick();
+ for(const mode of [0,1]){
+  app.choose({dataset:{setk:'critFx',setv:String(mode)}});ov.hidden=true;
+  assert.equal(JSON.parse(prefs).critFx,mode);
+  assert.equal(settings.streak,2);assert.equal(settings.finish,2);
+  assert.match(ov.innerHTML,/กระแทกหนัก/);sounds.length=0
+ }
  for(const n of [0,1,2]){
   app.choose({dataset:{setk:'streak',setv:String(n)}});ov.hidden=true;
   assert.equal(JSON.parse(prefs).streak,n);assert.equal(settings.finish,2);
@@ -69,10 +75,14 @@ for(const file of ['public/index.html','dev/src/index.html']){
  assert.equal(fx.handled(m),true);assert.equal(stock.length,0);
  assert.equal(app.g,g);assert.equal(app.MON_CUR,null);assert.equal(app.EYEBLUR,0);
  assert.equal(JSON.stringify(m),before);
+ const impactArea=[];fx.reserveScreen(impactArea);
+ assert.equal(impactArea.length,1);assert.equal(impactArea[0].x,app.W*.8);
+ assert.ok(impactArea[0].half>0&&impactArea[0].height>0);
  assert.ok(screen(230));assert.ok(screen(390));assert.ok(screen(560));
  assert.deepEqual(sounds,['rend','splat']);assert.ok(app.shk>0);
  tick(m);assert.equal(renders,1);
  assert.equal(screen(1600),0);
+ fx.reserveScreen(impactArea);assert.equal(impactArea.length,1);
  now+=1900;images=0;tick();assert.equal(images,0);
  tick(monster(4));assert.equal(screen(240),0); // cooldown
  now+=1000;tick(monster(5));assert.ok(screen(250));

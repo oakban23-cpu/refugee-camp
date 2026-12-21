@@ -151,8 +151,38 @@ function withMonsterFinish(html){
  ];
  return applyHooks(html,hooks)||html
 }
+// Apply after the field effects. If the exported client changes, keep the
+// stock hit response and the independent finish/streak features intact.
+function withCriticalHit(html){
+ const critical=fs.readFileSync(path.join(__dirname,'critical-hit.js'),'utf8');
+ const hooks=[
+  ['const MCORP=[],MLAST={};',critical+'\nconst MCORP=[],MLAST={};'],
+  ['finish:2,streak:2}', 'finish:2,streak:2,critFx:1}'],
+  ["+'<hr><b>มอนสเตอร์ตาย</b>'", `+'<hr><b>คริติคอล · Critical Hit</b>'+seg('critFx',[[0,'แบบเดิม'],[1,'กระแทกหนัก']],CFGV.critFx)+'<hr><b>มอนสเตอร์ตาย</b>'`],
+  ["else if(k==='streak'){CFGV.streak=", "else if(k==='critFx'){CFGV.critFx=+v;cfgSave()}else if(k==='streak'){CFGV.streak="],
+  ['CFGV.finish=2;CFGV.streak=2;', 'CFGV.critFx=1;CFGV.finish=2;CFGV.streak=2;'],
+  // Record the final roll instead of the early wrapper's incoming flag.
+  ['try{const _ah=addHit;addHit=function(m,d,cr){try{if(m)m._hcr=cr?1.6:1}catch(e){}return _ah.apply(this,arguments)}}catch(e){}',''],
+  ["sfx(cr?'crit':'hit');m.hitT=performance.now();",
+   "sfx(cr?(criticalHit.active()?'heavyCrit':'crit'):'hit');m.hitT=performance.now();criticalHit.note(m,cr,lv);"],
+  ['const SFXD={...monsterFinish.sounds,','const SFXD={heavyCrit:criticalHit.slam,...monsterFinish.sounds,'],
+  ['const SFXG={finBlade:', 'const SFXG={heavyCrit:.125,finBlade:'],
+  ['if(nw-critShT>140){critShT=nw;shk=Math.max(shk,bs?.16:.11)}ZM.cr=nw+170;',
+   'if(CFGV.shk&&(!criticalHit.active()||criticalHit.dynamic())){if(nw-critShT>140){critShT=nw;shk=Math.max(shk,bs?.16:.11)}ZM.cr=nw+170}'],
+  ['function mHitSq(m,fd){','function mHitSq(m,fd){const kick=criticalHit.recoil(m);if(kick)return kick;'],
+  ['ox+=MHS.ox}', 'ox+=MHS.ox;oy+=MHS.oy||0}'],
+  ['gxLayerMark(m.x,m.y-_r*.35,_r*1.5+8,_r*1.5+10)',
+   'const margin=criticalHit.pad(m);gxLayerMark(m.x,m.y-_r*.35,_r*1.5+8+margin,_r*1.5+10+margin)'],
+  ['target:m.id,hx:m.x,hy:m.y-5,','target:m.id,hx:m.x,hy:m.y-5,angle:cr?Math.atan2(m.y-me.y,m.x-me.x):0,'],
+  ['function combatBurst(d,age,lite){','function combatBurst(d,age,lite){if(criticalHit.burst(d,age,lite))return;'],
+  ['const occupied=combatObstacles();','const occupied=combatObstacles();if(criticalHit.active())monsterFinish.reserveScreen(occupied);'],
+  ['g.save();g.translate(x,y-4);g.scale(pop,pop);',
+   'if(cr&&criticalHit.label(d,age,x,y,half,sz,str,badge,lite))continue;g.save();g.translate(x,y-4);g.scale(pop,pop);']
+ ];
+ return applyHooks(html,hooks)||html
+}
 function pageBytes(file){
- const html=withMonsterFinish(withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8')))));
+ const html=withCriticalHit(withMonsterFinish(withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8'))))));
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){

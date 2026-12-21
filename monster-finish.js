@@ -484,6 +484,14 @@ const monsterFinish=(()=>{
    else if(inView(q.x,q.y,150))drawBody(q,t)
   }
  }
+ // combatSpace uses zoomed map coordinates before zmPost restores the HUD.
+ // Reserve the landing area from launch so a critical number won't jump
+ // between rows when the head makes contact.
+ function reserveScreen(occupied){
+  if(!shot||CFGV.finish!==2||reduced?.matches||!ov.hidden||document.hidden)return;
+  const r=Math.min(66/(ZM.z||1),W*.118,H*.097);
+  occupied.push({x:cam.x+W*(shot.side>0?.8:.2),y:cam.y+H*shot.top+2*r,half:r*1.34,height:r*3.52})
+ }
  function screen(now){
   if(!shot)return;
   const {q,side,top,drops}=shot,t=(now-q.born)/1000,age=t-.36;
@@ -527,5 +535,5 @@ const monsterFinish=(()=>{
   finLight(){for(const [i,f] of [523,784,1046,1318].entries())tone(f,.75,'sine',.092,f*1.003,i*.11)}
  };
  return {spawn,confirm,confirmed,encode,hit,record,trackDot,recordDot,codeOf,ownerOf,sounds,
-  handled:m=>handled.has(m),world,screen,clear,rend,splat,eye,get tracking(){return !!tracking}}
+  handled:m=>handled.has(m),world,screen,reserveScreen,clear,rend,splat,eye,get tracking(){return !!tracking}}
 })();
