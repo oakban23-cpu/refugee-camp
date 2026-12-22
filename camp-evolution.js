@@ -187,7 +187,7 @@ module.exports={cityView,source:()=>cityView.toString()+'\n',css:`<style>
  ["const home='<div class=\"hqscene\">", "const home=(tab===0?city.heading(levels[0],btn):'')+'<div class=\"hqscene\">"],
  ["campControls()+'<div class=\"vMap\"><canvas", "city.heading(levels[0],btn)+campControls()+city.toolbar()+'<div class=\"vMap\"><div class=\"ctLayer\"><canvas"],
  ["(levels[j]||'＋')+'</span></button>').join('')+'</div>'","(levels[j]||'＋')+'</span></button>').join('')+'</div></div>'"],
- ["hqDistrict($('district'),levels);","city.bind($('district'),HeroCamp);hqDistrict($('district'),levels);"],
+ ["hqDistrict($('district'),levels);","city.bind($('district'),HeroCamp);hqDistrict($('district'),levels,HeroCamp.ruins);"],
  ["if(campHD()){","if(!city.home(g,me.hq.camp.levels[0])&&campHD()){"],
  ["}else{cpStall(80,90,", "}else if(!city.ready()){cpStall(80,90,"],
  ['scale=(.84+n*.065)', 'scale=(.84+Math.min(n,5)*.065)'],
@@ -196,7 +196,7 @@ module.exports={cityView,source:()=>cityView.toString()+'\n',css:`<style>
  city.load(()=>{
   if(!cv.isConnected||me.hq!==s||!hqActive())return;
   cv.width=cv.width;
-  if(small)hqScene();else hqDistrict(cv,s.camp.levels);
+  if(small)hqScene();else hqDistrict(cv,s.camp.levels,HeroCamp.ruins);
   bg.getContext('2d').drawImage(cv,0,0)
  });`],
  ['if(!small)campBuildFx(ms/1000)','city.effects(g,lv[0],t,small);if(!small)campBuildFx(ms/1000)']

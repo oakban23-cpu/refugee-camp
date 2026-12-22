@@ -39,8 +39,8 @@ function workPanel(s,now,btn,time){
 
 module.exports=function workerHooks(){
  return [
-  ['const hqMsg={',`const hqMsg={workSite:'สร้างอาคารประจำงานก่อน',workBusy:'ฮีโร่ติดภารกิจ อยู่แนวป้องกัน หรือมีงานแล้ว',`],
-  ['tab:0,site:0,confirm:null','tab:0,site:0,workOpen:false,workChoice:{},confirm:null'],
+  ['const hqMsg={',`const hqMsg={housing:'ที่พักไม่พอหรือไม่มีผู้รอเข้าค่าย',labor:'ตรวจจำนวนแรงงานอีกครั้ง',workSite:'สร้างอาคารประจำงานก่อน',workBusy:'ฮีโร่ติดภารกิจ อยู่แนวป้องกัน หรือมีงานแล้ว',`],
+  ['tab:0,site:0,confirm:null','tab:0,site:0,workOpen:false,workChoice:{},laborDraft:null,confirm:null'],
   ['async function hqOrder(op,id){','async function hqOrder(op,id,station,leaveTeam){'],
   ["if(op==='build')order.level=",`if(op==='assign'||op==='recall'){order.station=station;order.leaveTeam=!!leaveTeam}
  if(op==='build')order.level=`],
@@ -49,7 +49,7 @@ module.exports=function workerHooks(){
   ["forge:'หลอมอุปกรณ์สำเร็จ'",`assign:'ฮีโร่เริ่มงานแล้ว',recall:'เรียกฮีโร่กลับแล้ว',collectWork:op==='collectWork'?'รับไม้ +'+(me.hq.camp.wood-old.camp.wood)+' · หิน +'+(me.hq.camp.stone-old.camp.stone):'',forge:'หลอมอุปกรณ์สำเร็จ'`],
   ['if(HeroCamp.period!==Math.floor(now/Commander.round)',`if(HeroCamp.tab===0&&HeroCamp.workTick&&now>=HeroCamp.workTick){hqView();return}
  if(HeroCamp.period!==Math.floor(now/Commander.round)`],
-  ['tab===0?home+', 'tab===0?home+workPanel(view,now,btn,time)+'],
+  ['tab===0?home+', 'tab===0?home+villagePanel(camp,now,btn,time,true)+workPanel(view,now,btn,time)+'],
   ["$('hq').onclick=e=>{",`if(!tab&&HeroCamp.workOpen)C.workplaces.forEach((_,j)=>{
    const el=$('workHero'+j);if(!el)return;
    el.onchange=()=>{(HeroCamp.workChoice??={})[j]=el.value===''?null:+el.value;hqView();$('workHero'+j)?.focus({preventScroll:true})}

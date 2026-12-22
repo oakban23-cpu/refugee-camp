@@ -102,6 +102,8 @@ module.exports=function withManagement(html,applyHooks){
  if(!farmRow){console.warn('Camp management: missing harvest controls');return html}
  const ui=applyHooks(part,[
   ...require('./camp-workers')(),
+  ...require('./camp-population').hooks,
+  ...require('./camp-damage').hooks,
   ...require('./camp-evolution').hooks(),
   ['const HeroCamp=', 'const campDesk=('+campManagement.toString()+')(Commander);\n'+require('./camp-workers').workPanel.toString()+'\nconst HeroCamp='],
   ['HeroCamp.tab===6&&HeroCamp.farmTick', '(HeroCamp.tab===6||HeroCamp.tab===0)&&HeroCamp.farmTick'],
@@ -119,6 +121,6 @@ module.exports=function withManagement(html,applyHooks){
   ["if(op==='site'){HeroCamp.site=id;", "if(op==='site'){HeroCamp.tab=6;HeroCamp.site=id;"],
   ["hqScene();campVillage", "if($('cmTarget'))$('cmTarget').onchange=e=>{campDesk.pick(+e.target.value);hqView();$('cmTarget')?.focus({preventScroll:true})};\n  hqScene();campVillage"]
  ]);
- return ui?(html.slice(0,start)+require('./camp-evolution').source()+ui+html.slice(end)).replace('</head>',css+require('./camp-evolution').css+'</head>'):html;
+ return ui?(html.slice(0,start)+require('./camp-evolution').source()+require('./camp-population').source()+ui+html.slice(end)).replace('</head>',css+require('./camp-evolution').css+require('./camp-population').css+require('./camp-damage').css+'</head>'):html;
 };
 module.exports.campManagement=campManagement;

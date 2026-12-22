@@ -42,10 +42,22 @@ async function run(){
   await new Promise(resolve=>sprites.load(resolve));
   const gctx={city:{...city,draw:(g,...args)=>sprites.draw({drawImage:(img,...r)=>g.drawImage(img.im,...r)},...args)},g:null,cpOk:()=>false,campHD:()=>false,rng:()=>()=>.5,groundWash(){}};
   vm.runInNewContext(section('const hqSites=','async function hqRanks('),gctx);
+  gctx.Commander=C;
+  vm.runInNewContext(section('function ruinFx(','function hqReplay('),gctx);
   for(const lv of [1,5,10,15,20]){
    const cv=createCanvas(1040,744);
    gctx.hqDistrict(cv,[lv,...Array(9).fill(Math.min(5,lv))]);
    const g=cv.getContext('2d');g.setTransform(2,0,0,2,0,0);view.effects(g,lv,4,false);
+   const intact=cv.toBuffer('image/png');
+   gctx.raidScene(g,0,4,false);
+   assert.ok(intact.equals(cv.toBuffer('image/png')));
+   const damaged=createCanvas(1040,744);
+   gctx.hqDistrict(damaged,[lv,...Array(9).fill(Math.min(5,lv))],83);
+   const ctx=damaged.getContext('2d');
+   ctx.setTransform(2,0,0,2,0,0);
+   gctx.raidScene(ctx,83,4,false);
+   assert.ok(!intact.equals(damaged.toBuffer('image/png')));
+   if(process.env.CAMP_PREVIEW)require('node:fs').writeFileSync('/tmp/damaged'+lv+'.png',damaged.toBuffer('image/png'));
    if(process.env.CAMP_PREVIEW)require('node:fs').writeFileSync('/tmp/city'+lv+'.png',cv.toBuffer('image/png'));
   }
   console.log('PASS',file,'5 eras, 10 buildings, map render, 20 hall levels, save and camera')

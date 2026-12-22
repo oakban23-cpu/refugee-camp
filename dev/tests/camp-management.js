@@ -80,6 +80,27 @@ async function exercise(file){
  assert.deepEqual([saved.camp.wood,saved.camp.stone],[26,13]);
  click('recall',0);await new Promise(setImmediate);
  assert.equal(saved.camp.work[0].hero,null);assert.ok(nodes.workHero0);
+ assert.match(ov.html,/ดูแลชาวบ้าน/);
+ me.hq.camp.people.waiting=3;click('tab',9);
+ assert.match(ov.html,/รับ 3 คน/);
+ click('admit',3);await new Promise(setImmediate);
+ assert.equal(saved.camp.people.count,3);
+ click('balance',0);assert.match(ov.html,/บันทึกการแบ่งงาน/);
+ assert.deepEqual([...me.hq.camp.people.jobs],[0,0,0]);
+ click('workerMinus',1);click('workerPlus',2);click('undoLabor',0);
+ click('balance',0);click('labor',0);await new Promise(setImmediate);
+ assert.deepEqual(saved.camp.people.jobs,[1,1,1]);
+ t+=H;x.hqTick();assert.match(ov.html,/ไม้ 2\/\d+ · หิน 1\//);
+ click('villageTake',0);await new Promise(setImmediate);
+ assert.deepEqual([saved.camp.wood,saved.camp.stone],[28,14]);
+ click('tab',0);assert.match(ov.html,/ประชากร 3 \/ 64 คน/);
+ me.hq.camp.ruins=65;click('tab',0);assert.match(ov.html,/ไปซ่อมค่าย/);
+ click('tab',6);assert.match(ov.html,/ไม้ 6 · หิน 3/);
+ click('fixAsk',65);assert.match(ov.html,/ยืนยันซ่อม/);
+ click('fixAsk',0);assert.doesNotMatch(ov.html,/ยืนยันซ่อม/);
+ click('fixAsk',65);click('repair',65);await new Promise(setImmediate);
+ assert.deepEqual([saved.camp.ruins,saved.camp.wood,saved.camp.stone],[0,22,11]);
+ assert.doesNotMatch(ov.html,/ซ่อมทั้งหมด/);
  console.log('PASS camp management',file);
 }
 (async()=>{for(const file of ['public/index.html','dev/src/index.html'])await exercise(file)})().catch(e=>{console.error(e);process.exitCode=1});

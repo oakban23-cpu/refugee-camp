@@ -1,0 +1,54 @@
+'use strict';
+const C=require('../../commander'),assert=require('node:assert/strict');
+const now=1700000000000,h=C.hour,load=s=>C.clean(JSON.parse(JSON.stringify(s)));
+const action=(s,op,id,t=now,rand=()=>0)=>C.apply(s,{op,id,seq:s.seq},100000,t,rand);
+const start=()=>C.clean({xp:{0:0},team:[0],camp:{wood:30,stone:24}});
+assert.equal(start().camp.people.count,0);
+for(let i=0;i<6;i++){
+ const trip=action(start(),'depart',i).state;
+ assert.equal(action(trip,'collect',0,trip.until-1).err,'locked');
+ for(const rand of [0,.999999]){
+  const r=action(trip,'collect',0,trip.until,()=>rand);
+  assert.equal(r.state.camp.people.waiting,r.loot.win?[1,1,2,2,3,4][i]:0);
+  assert.equal(action(load(r.state),'collect',0,trip.until).err,'locked');
+ }
+}
+const begin=start();begin.camp.people.waiting=20;
+const lastSeat=start();
+lastSeat.camp.people.waiting=63;
+assert.equal(C.rescueCount(lastSeat.camp,5),1);
+const lastTrip=action(lastSeat,'depart',5).state;
+const last=action(lastTrip,'collect',0,lastTrip.until).state;
+assert.equal(last.camp.people.waiting,64);
+const atLimit=action(last,'admit',6,lastTrip.until).state;
+assert.equal(C.rescueCount(atLimit.camp,5),0);
+assert.equal(load(atLimit).camp.people.waiting,58);
+const full=start();full.camp.levels[0]=20;full.camp.levels[2]=5;
+full.camp.people.count=64;assert.equal(C.rescueCount(full.camp,0),0);
+for(const n of [-1,0,'1',1.2,7,null])assert.equal(action(begin,'admit',n).err,'housing');
+let s=action(begin,'admit',6).state;
+const info=s=>C.villageInfo(s.camp);
+assert.equal(info(s).food,36);assert.equal(s.camp.people.waiting,14);
+for(const jobs of [[3,-1,1],[2,2,3],['1',0,0],[1.5,0,0],[1,2],null,[1,1,1,1]])assert.equal(action(s,'labor',jobs).err,'labor');
+s=action(s,'labor',[2,2,2]).state;
+const a=load(s);C.settle(a,now+4*h);
+assert.deepEqual([info(a).wood,info(a).stone,a.camp.people.mood,info(a).percent],[16,8,90,125]);
+C.settle(a,now+5*h);assert.equal(info(a).wood,21);
+const b=load(s);
+for(let i=1;i<=300;i++)C.settle(b,now+i*60000);
+assert.deepEqual(load(a),load(b));
+const taken=action(b,'villageTake',0,now+5*h).state;
+assert.deepEqual([taken.camp.wood,taken.camp.stone,info(taken).wood],[51,34,0]);
+assert.equal(action(taken,'villageTake',0,now+5*h).err,'emptyFarm');
+assert.equal(C.apply(taken,{op:'villageTake',seq:b.seq},0,now+5*h).err,'stale');
+const split=action(s,'labor',[2,0,4],now+h/2).state;
+C.settle(split,now+h);assert.deepEqual([info(split).wood,info(split).stone],[2,3]);
+const hungry=action(s,'labor',[0,6,0]).state;
+C.settle(hungry,now+24*h);assert.deepEqual([info(hungry).food,hungry.camp.people.mood,info(hungry).percent,hungry.camp.people.count],[0,0,50,6]);
+const fed=action(hungry,'labor',[3,2,1],now+24*h).state;
+C.settle(fed,now+1000000*h);
+assert.deepEqual([info(fed).food,info(fed).wood,info(fed).stone,fed.camp.people.mood],[96,96,48,100]);
+fed.camp.wood=999999;assert.equal(action(fed,'villageTake',0,now+1000000*h).err,'materialCap');
+const malformed=C.clean({camp:{people:{jobs:[88,100,-3],count:102,mood:190,waiting:100}}});
+assert.deepEqual(malformed.camp.people.jobs,[6,0,0]);assert.equal(malformed.camp.people.waiting,58);
+console.log('PASS rescue routes, housing, allocation, hunger, morale, offline production, fractional carry, storage, duplicate claim and save limits');

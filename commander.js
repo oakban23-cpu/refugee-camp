@@ -108,6 +108,52 @@ const Commander = (()=>{
       reserve:amt(c?.reserve,capacity({levels})),training:amt(c?.training,90)||50,boost:amt(c?.boost,15)}
   }
   const capacity=c=>8+6*c.levels[9]+cityStorage(c.levels[0]);
+  // One resource equals four quarters of a person-hour, stored as integers.
+  // This preserves fractions across job changes and repeated save/load cycles.
+  const unit=hour*4, housing=c=>4+2*c.levels[0]+4*c.levels[2];
+  const pantry=c=>capacity(c)*12, depot=c=>capacity(c)*6;
+  const rescue=[1,1,2,2,3,4];
+  const rescueCount=(c,i)=>Math.min(rescue[i],64-c.people.count-c.people.waiting);
+  function cleanVillage(c,v){
+    const count=amt(v?.count,housing(c));
+    let left=count;
+    const jobs=[0,1,2].map(i=>{const n=amt(v?.jobs?.[i],left);left-=n;return n});
+    return {count,jobs,waiting:amt(v?.waiting,64-count),rescued:amt(v?.rescued,4),
+      mood:amt(v?.mood??70,100),food:amt(v?.food,pantry(c)*unit),
+      wood:amt(v?.wood,depot(c)*2*unit),stone:amt(v?.stone,depot(c)*unit),
+      at:count&&Number.isSafeInteger(v?.at)&&v.at>=0?v.at:null,
+      elapsed:amt(v?.elapsed,hour-1),hungry:!!v?.hungry}
+  }
+  function villageInfo(c){
+    const p=c.people,[farm,wood,stone]=p.jobs,rate=p.mood>=90?5:p.mood<40?2:4;
+    return {free:p.count-farm-wood-stone,space:housing(c),maxFood:pantry(c),maxStock:depot(c),
+      food:Math.floor(p.food/unit),wood:Math.floor(p.wood/unit),stone:Math.floor(p.stone/unit),
+      change:3*farm-p.count,rate,percent:25*rate,next:p.at===null?0:p.at+hour-p.elapsed}
+  }
+  function villageTick(c,now){
+    const p=c.people;
+    if(!p.count)return;
+    if(p.at===null)p.at=now;
+    if(now<=p.at)return;
+    const net=p.jobs[0]*3-p.count,limit=depot(c)*unit,foodCap=pantry(c)*unit;
+    while(p.at<now){
+      const dt=Math.min(now-p.at,hour-p.elapsed),rate=villageInfo(c).rate;
+      const remaining=p.food+net*4*dt;
+      if(remaining<0)p.hungry=true;
+      p.food=Math.max(0,Math.min(foodCap,remaining));
+      p.wood=Math.min(2*limit,p.wood+p.jobs[1]*2*rate*dt);
+      p.stone=Math.min(limit,p.stone+p.jobs[2]*rate*dt);
+      p.at+=dt;p.elapsed+=dt;
+      if(p.elapsed<hour)break;
+      p.mood=Math.max(0,Math.min(100,p.mood+(p.hungry?-10:5)));
+      p.elapsed=0;p.hungry=false;
+      // Skip whole hours after all stores and morale have reached equilibrium.
+      if((!p.jobs[1]||p.wood===2*limit)&&(!p.jobs[2]||p.stone===limit)&&
+         (net<0?p.food===0&&p.mood===0:(net===0||p.food===foodCap)&&p.mood===100)){
+        p.at+=Math.floor((now-p.at)/hour)*hour
+      }
+    }
+  }
   // One crew per workplace. Production is separate from the passive farm.
   const workplaces=[
     {name:'ทำฟาร์ม',site:8,unit:'มัด',base:1,jobs:[3,4,8],wood:2,stone:1,pose:8},
@@ -218,6 +264,34 @@ const Commander = (()=>{
   const away=(s,i,at=Date.now())=>duty(s,i)>=0||s.until>at&&s.team.includes(i);
   const raidPercent=tier=>100+12*((amt(tier,5)||1)-1);
   const preferred=i=>[0,0,2,2,2,1,1,1,1][heroes[i].job];
+  // Site 6 includes the gate, which exists even before the first wall upgrade.
+  const gateBit=1<<6;
+  function damageSites(mask,levels){
+    return buildings.map((_,i)=>i).filter(i=>i!==6&&(mask&(1<<i))&&(!levels||levels[i])).slice(0,3)
+  }
+  function damageMask(value,levels){
+    if(!Number.isInteger(value)||value<0||value>=1<<buildings.length)return 0;
+    return damageSites(value,levels).reduce((n,i)=>n|(1<<i),value&gateBit)
+  }
+  function damageInfo(mask){
+    const gate=!!(mask&gateBit),fires=damageSites(mask);
+    return {gate,fires,gateLoss:gate?200:0,wallLoss:fires.length*80,
+      wood:(gate?4:0)+fires.length*2,stone:(gate?2:0)+fires.length}
+  }
+  function breach(c,b,r){
+    const last=r.steps[r.steps.length-1];
+    const lane=last.strikes.reduce((best,hit,i,all)=>hit.damage>all[best].damage?i:best,0);
+    // The hardest-hit approach determines which buildings are exposed first.
+    const paths=[[2,1,5],[7,0,9],[3,4,8]];
+    const targets=paths[lane].concat(paths[(lane+1)%3],paths[(lane+2)%3]);
+    const before=c.ruins;
+    c.ruins|=gateBit;
+    if(damageSites(before).length<3){
+      const i=targets.find(i=>c.levels[i]&&!(before&(1<<i)));
+      if(i!==undefined)c.ruins|=1<<i;
+    }
+    b.hit=c.ruins&~before
+  }
   function formation(ids,xp){
     const taken=new Set();
     return nine(j=>{
@@ -231,6 +305,8 @@ const Commander = (()=>{
       at:amt(b.at,Number.MAX_SAFE_INTEGER),tier:amt(b.tier,5)||1,help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
       ...([1,skillVersion].includes(b.bossSkills)?{bossSkills:b.bossSkills}:{}),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
+      ...(b.ruins&&!b.week?{ruins:damageMask(b.ruins)}:{}),
+      ...(b.hit!==undefined&&!b.week?{hit:damageMask(b.hit)}:{}),
       units:nine(j=>{
         const u=b.units[j];
         return valid(u?.i)?{i:u.i,p:amt(u.p,99999),star:amt(u.star,6)||1,style:slots.map((_,m)=>gearOK(u.style?.[m])?u.style[m]:null)}:null
@@ -240,14 +316,15 @@ const Commander = (()=>{
       pending:amt(v?.pending,4),gold:amt(v?.gold,100000),dust:amt(v?.dust,100)}
   }
   function muster(s,at,help=0){
-    return {at,help,bossSkills:skillVersion,tier:Math.min(s.camp.levels[0],5),fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
+    return {at,help,...(s.camp.ruins?{ruins:s.camp.ruins}:{}),bossSkills:skillVersion,tier:Math.min(s.camp.levels[0],5),fort:fort(s.camp),units:s.guard.grid.map(i=>i===null||away(s,i,at)?null:{i,p:stats(s,i).power,star:s.stars[i],style:s.kit[i].slice()})}
   }
   // A report holds only the deployed units as they were when the wave started.
   // Each lane takes its own hits, then overflow passes through the common wall to the gate.
   function siege(b){
     const lanes=[0,0,0],steps=[];
     const [wallLv,tower,clinic]=b.fort||[0,0,0],wallMax=1200+wallLv*200;
-    let wall=wallMax,gate=1000,repair=clinic*12,score=0;
+    const damageAtStart=damageInfo(b.week?0:b.ruins);
+    let wall=wallMax-damageAtStart.wallLoss,gate=1000-damageAtStart.gateLoss,repair=clinic*12,score=0;
     b.units.forEach((u,j)=>{
       if(!u)return;
       const job=heroes[u.i].job,p=u.p*(preferred(u.i)===Math.floor(j/3)?1.25:1);
@@ -295,6 +372,7 @@ const Commander = (()=>{
   }
   function resolveRaid(s,at,help){
     const d=s.guard,b=muster(s,at,help),r=siege(b);
+    if(!r.win)breach(s.camp,b,r);
     d.logs.unshift(b);d.logs.length=Math.min(4,d.logs.length);
     if(d.pending<4&&(r.gold||r.dust)){
       d.gold+=r.gold;d.dust+=r.dust;d.pending++
@@ -302,6 +380,7 @@ const Commander = (()=>{
   }
   // Lazy offline resolution always runs BEFORE any changes to the lineup or stats.
   function settle(s,now){
+    villageTick(s.camp,now);
     s.camp.work=workStatus(s,now).rows.map(({hero,qty,part,at})=>({hero,qty,part,at}));
     accrue(s.camp,now);
     const start=monday(now);
@@ -428,6 +507,8 @@ const Commander = (()=>{
     const vault=templeClean(v?.vault);
     if(until||!team.length)vault.run=null;
     const camp=campData(v?.camp),guard=guardClean(v?.guard,xp);
+    camp.ruins=damageMask(v?.camp?.ruins,camp.levels);
+    camp.people=cleanVillage(camp,v?.camp?.people);
     camp.work=cleanWork(camp,v?.camp?.work,xp,team,guard.grid);
     return {xp,team,until,vault,camp,contest:contest(v?.contest),guard,seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
       stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip,
@@ -468,6 +549,28 @@ const Commander = (()=>{
       const result=templeOrder(s,op,id,now,random,gold);
       if(result.err)return result;
       bounty=result.bounty||null
+    }else if(op==='repair'){
+      // The order names exactly the sites confirmed, even if another raid just landed.
+      if(!id||damageMask(id,c.levels)!==id||(id&c.ruins)!==id)return {err:'stale'};
+      const bill=damageInfo(id);
+      if(c.wood<bill.wood||c.stone<bill.stone)return {err:'material'};
+      c.wood-=bill.wood;c.stone-=bill.stone;c.ruins&=~id
+    }else if(op==='admit'){
+      const p=c.people;
+      if(!Number.isInteger(id)||id<1||id>p.waiting||id+p.count>housing(c))return {err:'housing'};
+      if(!p.count)p.at=now;
+      p.waiting-=id;p.count+=id;
+      p.food=Math.min(pantry(c)*unit,p.food+id*6*unit)
+    }else if(op==='labor'){
+      const p=c.people;
+      if(!Array.isArray(id)||id.length!==3||![0,1,2].every(i=>Number.isInteger(id[i])&&id[i]>=0&&id[i]<=p.count)||
+        id[0]+id[1]+id[2]>p.count||!p.count)return {err:'labor'};
+      p.jobs=id.slice()
+    }else if(op==='villageTake'){
+      const p=c.people,{wood,stone}=villageInfo(c);
+      if(!wood&&!stone)return {err:'emptyFarm'};
+      if(c.wood+wood>999999||c.stone+stone>999999)return {err:'materialCap'};
+      c.wood+=wood;c.stone+=stone;p.wood-=wood*unit;p.stone-=stone*unit
     }else if(op==='assign'||op==='recall'){
       const j=cmd.station;
       if(!Number.isInteger(j)||j<0||j>=workplaces.length||!valid(id)||!(id in s.xp))return {err:'invalid'};
@@ -513,6 +616,7 @@ const Commander = (()=>{
       const start=monday(now),w=s.contest;
       if(cmd.start!==start||w.tries>=3||![1,2].includes(id))return {err:'week'};
       const fight=muster(s,now,id);
+      delete fight.ruins;
       if(!fight.units.some(Boolean))return {err:'noTeam'};
       fight.week=start;
       const score=siege(fight).score;
@@ -553,6 +657,8 @@ const Commander = (()=>{
     }else if(op==='collect'){
       if(s.trip===null||now<s.until)return {err:'locked'};
       loot=s.last=roll(s,random);
+      c.people.rescued=loot.win?rescueCount(c,s.trip):0;
+      c.people.waiting+=c.people.rescued;
       const timber=supplies(s.trip,loot.win);
       c.wood=amt(c.wood+timber);c.stone=amt(c.stone+Math.ceil(timber/2));
       for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+loot.xp);
@@ -589,6 +695,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;
