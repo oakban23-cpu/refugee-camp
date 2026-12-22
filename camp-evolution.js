@@ -5,12 +5,13 @@ function cityView(C){
  const columns=[[0,270,506,750,989,1254],[0,267,520,735,984,1254]];
  const rows=[[0,245,492,745,995,1244],[26,249,486,724,956,1215]];
  function ready(){return atlas.length===2&&atlas.every(img=>img.naturalWidth&&img.complete)}
- function load(refresh){
-  if(ready())return;
+ function load(refresh,failed){
+  if(ready()){if(failed)refresh();return}
+  if(atlas.some(img=>img.complete&&!img.naturalWidth))atlas.length=0;
   if(!atlas.length)for(const suffix of ['a','b']){
    const img=new Image();atlas.push(img);img.src='/camp-eras-'+suffix+'.webp'
   }
-  Promise.all(atlas.map(img=>img.decode())).then(refresh).catch(()=>{ /* retain legacy art */ })
+  Promise.all(atlas.map(img=>img.decode())).then(refresh).catch(()=>failed?.())
  }
  function draw(g,i,level,x,y,height){
   const a=i<5?0:1,k=i%5,e=C.eraAt(level),col=columns[a],row=rows[a];

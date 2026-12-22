@@ -91,18 +91,19 @@ function campTown(view,btn,msg){
   '<div>ประชากร '+c.people.count+'/'+v.space+'　อาหาร '+v.food+'　ขวัญกำลังใจ '+c.people.mood+'%</div>'+shopLink+'</div>'+
   '<div class="townWindow"><div class="townLand"><canvas width="1254" height="1254"></canvas><canvas width="1000" height="1000"></canvas>'+
   sites.map(([x,y,h],i)=>'<button class="plot" data-plot="'+i+'" style="left:'+x/10+'%;top:'+y/10+'%;height:'+h/10+'%;width:'+Math.max(h,167)/10+'%"><span>'+
-    (c.ruins&(1<<i)?'🔥 ':'')+C.buildings[i]+(L[i]?' '+L[i]:' ＋')+'</span></button>').join('')+markers()+'</div></div>'+
+    (c.ruins&(1<<i)?'🔥 ':'')+C.buildings[i]+(L[i]?' '+L[i]:' ＋')+'</span></button>').join('')+markers()+'</div><div class="townLoad" role="status">กำลังเปิดแผนที่…</div></div>'+
   '<div class="townZoom">'+action('hunt',view.patrol?'⚔ ล่าอยู่':'⚔ ล่า')+action('in','＋')+action('reset','กลาง')+action('out','−')+'</div>'+
   '<div class="townHint" role="status"></div><div class="townInfo" hidden></div>'+
   '<div class="townBar">'+action('ledger','บริหาร')+btn('tab','ชาวบ้าน',9)+btn('tab','จัดทีม',2)+btn('tab','ผจญภัย',3)+btn('tab','ป้องกัน',5)+'</div>'+shopWindow;
  if(H.hunt)watchPatrol(root,view);
  const q=k=>root.querySelector(k),box=q('.townWindow'),land=q('.townLand'),info=q('.townInfo'),hint=q('.townHint');
- hint.innerHTML=notice||'<span>ลากดูเมือง · แตะอาคารเพื่อจัดการ</span>';
+ hint.innerHTML=notice;
  if(msg)hint.textContent=msg;
  const [base,fx]=land.querySelectorAll('canvas'),ctx=base.getContext('2d'),ink=fx.getContext('2d');
- function render(){
+ function render(backdrop){
   if(!root.isConnected||!city.ready())return;
   ctx.setTransform(1.254,0,0,1.254,0,0);ctx.clearRect(0,0,1000,1000);
+  if(backdrop)ctx.drawImage(backdrop,0,0,1000,1000);
   for(const [i,[x,y,h]] of sites.entries()){
    if(i===6&&damage.gate)continue;
    ctx.save();ctx.fillStyle='#2b1b155c';ctx.beginPath();ctx.ellipse(x,y-10,h*.42,h*.1,0,0,7);ctx.fill();
@@ -110,17 +111,27 @@ function campTown(view,btn,msg){
    city.draw(ctx,i,L[0],x,y,L[i]?h:h*.76);ctx.restore()
   }
  }
- city.load(render);render();
+ // Keep interactive markers covered until both painted layers are available.
+ const loading=q('.townLoad');
+ if(loading&&typeof Image!=='undefined'){
+  const backdrop=new Image();
+  const fail=()=>{
+   if(root.isConnected)loading.innerHTML='โหลดภาพเมืองไม่สำเร็จ'+action('retry','ลองอีกครั้ง')+action('ledger','บริหารค่าย')
+  };
+  backdrop.onerror=fail;
+  backdrop.onload=()=>city.load(()=>{render(backdrop);loading.hidden=true},fail);
+  backdrop.src='/camp-valley.webp';
+ }else{city.load(render);render()}
  const p=H.townCam??={x:.5,y:.46,z:1},touches=new Map();
  let size=0,moved=false;
  const clamp=(a,b,d)=>Math.min(d,Math.max(b,a));
  function move(z,dx=0,dy=0,f=0,t=0){
   const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;
   p.z=clamp(z,1,2.8);
-  const next=Math.max(w,h,525)*p.z;
+  const next=Math.max(355,Math.min(w*1.51,h*(h<420?1.13:1.04)))*p.z;
   const offset=size?1/size-1/next:0;
-  p.x=clamp(p.x+f*offset-dx/next,w/(2*next),1-w/(2*next));
-  p.y=clamp(p.y+t*offset-dy/next,h/(2*next),1-h/(2*next));
+  p.x=clamp(p.x+f*offset-dx/next,Math.min(.5,w/(2*next)),1-Math.min(.5,w/(2*next)));
+  p.y=clamp(p.y+t*offset-dy/next,Math.min(.5,h/(2*next)),1-Math.min(.5,h/(2*next)));
   size=next;land.style.width=land.style.height=size+'px';
   land.style.transform='translate('+(w/2-p.x*size)+'px,'+(h/2-p.y*size)+'px)';
  }
@@ -166,6 +177,7 @@ function campTown(view,btn,msg){
   if(b.dataset.plot!==undefined){select(+b.dataset.plot);return}
   const op=b.dataset.local;
   if(!op)return;
+  if(op==='retry'){hqView();return}
   if(op==='hunt'||op==='huntClose'){H.shop=null;H.hunt=op==='hunt';hqView();return}
   if(op==='shopClose'||/^shop[0-3]$/.test(op)){
    H.shop=op==='shopClose'?null:+op.slice(4);hqView();return
@@ -225,12 +237,12 @@ exports.css=`<style>
 #hq:has(#town){width:100%;height:100%;margin:0}
 #hq:has(#town)>:not(#town){display:none!important}
 #town{position:absolute;inset:0;background:#15212b;display:flex;flex-direction:column;color:#fce9be;font-size:14px}
-#town .townTop{background:linear-gradient(115deg,#162739,#26374a);padding:10px 60px 9px 16px;border-bottom:2px solid #bd904c;line-height:1.5;font-size:12px}
-#town .townTop{position:relative}#town .townTop button{position:absolute;right:58px;top:6px;font-size:12px!important;padding:4px 8px!important;color:#ffe490!important;border-color:#c99351!important}
+#town .townTop{border-bottom:2px solid #bd904c;line-height:1.5}
+#town .townTop button{font-size:12px!important;padding:4px 8px!important;color:#ffe490!important;border-color:#c99351!important}
 #town .townTop strong{font-size:17px;color:#fff1cf}
 #town .townTop b{font-size:13px;color:#edbe69}
 .townWindow{flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;user-select:none;cursor:grab}
-.townLand{position:absolute;top:0;left:0;background:#779543 url(/camp-valley.webp) center/cover;isolation:isolate}
+.townLand{position:absolute;top:0;left:0;background:#779543;isolation:isolate}
 .townLand canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #town button.plot{position:absolute;transform:translate(-50%,-94%);display:flex;align-items:flex-end;justify-content:center;border:none!important;background:none!important;padding:0!important}
 #town button.plot span{padding:2px 6px;white-space:nowrap;border-radius:6px;background:#171724e6;border:1px solid #d8b574;color:#fff1ce;font-size:12px;line-height:1.45;box-shadow:0 2px 3px #21160b66}
@@ -249,7 +261,62 @@ exports.css=`<style>
 .townInfo button{margin:2px}
 .townHint{pointer-events:none}.townHint button{pointer-events:auto}
 .townHint span,.townHint:not(:has(*)):not(:empty){padding:5px 12px;border-radius:18px;font-size:12px;background:#111928eb}
+@media(max-height:480px){.townInfo{font-size:12px;padding:4px}}
 #town [hidden]{display:none!important}
-@media(max-height:480px){#town .townTop button{position:static}#town .townTop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:4px 60px 4px 8px}#town .townTop{position:relative}#town .townTop button{position:absolute;right:58px;top:6px;font-size:12px!important;padding:4px 8px!important;color:#ffe490!important;border-color:#c99351!important}
-#town .townTop strong{font-size:14px}.townHint span{display:none}.townInfo{font-size:12px;padding:4px}}
+/* Keep the map independent of the combat viewport and its global canvas skin. */
+body #app:has(#ov:not([hidden]) #town){transform:none!important}
+body #app #stage #ov:not([hidden]):has(#town){position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;padding:0!important;z-index:2000!important;overflow:hidden!important}
+body #app #stage #ov:not([hidden]):has(#town)~#ovx{position:fixed!important;right:max(9px,env(safe-area-inset-right))!important;top:max(9px,env(safe-area-inset-top))!important;z-index:2001!important;width:36px!important;height:36px!important}
+#ov #hq #town{isolation:isolate;text-align:left;line-height:1.4;overflow:hidden}
+#town .townWindow{isolation:isolate;background:#172d2c}
+#town .townWindow:before{content:"";position:absolute;inset:-36px;background:linear-gradient(#08182177,#071721ae),url(/camp-valley.webp) center/cover;filter:blur(16px)}
+#town .townLand{box-shadow:0 0 32px #08161fbb}
+#ov #hq #town .townLand canvas{background:transparent!important;border:0!important;box-shadow:none!important;max-width:none!important;max-height:none!important;width:100%!important;height:100%!important}
+#ov #hq #town .townTop{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:4px 22px;padding:10px 62px 10px 18px;background:linear-gradient(120deg,#182f38,#101a2b);font-size:14px;color:#f9e2b4;min-height:56px;box-sizing:border-box}
+#ov #hq #town .townTop strong{color:#ffdf98;font-size:18px}
+#ov #hq #town .townTop button{width:auto!important;max-width:35%;min-height:34px!important;position:static!important;margin-left:auto;white-space:nowrap}
+#ov #hq #town .townZoom{top:50%;transform:translateY(-50%);right:max(9px,env(safe-area-inset-right))}
+#ov #hq #town .townZoom button{width:42px!important;background:#101e2ae8!important;color:#ffe5ad!important;border:1px solid #cda568!important;border-radius:10px!important;height:40px!important}
+#ov #hq #town .townBar{background:#10202b;gap:6px;padding:8px max(7px,calc((100% - 840px)/2)) max(8px,env(safe-area-inset-bottom))}
+#ov #hq #town .townBar button{background:linear-gradient(#304557,#1a2938)!important;font-size:14px!important;color:#ffeac4!important;min-width:0!important;min-height:42px!important}
+#ov #hq #town .townInfo{max-height:55%;overflow:auto;box-sizing:border-box}
+#ov #hq #town .townInfo button,#ov #hq #town .townHint button{width:auto!important}
+#ov #hq #town .townHint:empty{display:none}
+#ov #hq #town .plot span{background:#172126ed;border-color:#e1ba76;font-size:clamp(11px,1.4vw,14px);padding:2px 7px}
+#ov #hq #town .plot:hover span,#ov #hq #town .plot:focus-visible span{background:#ffe4a8;color:#221b11}
+@media(max-width:990px){
+ #ov #hq #town .townTop{display:grid;grid-template-columns:auto 1fr;gap:2px 15px;font-size:12px;padding:8px 55px 8px 12px}
+ #ov #hq #town .townTop strong{font-size:15px}
+ #ov #hq #town .townTop button{grid-area:1/2;justify-self:end;max-width:none}
+ #ov #hq #town .townTop div{grid-column:1/-1}
+}
+@media(max-height:510px) and (min-width:590px){
+ #ov #hq #town .townTop{display:flex;gap:3px 10px;min-height:48px;font-size:11px;padding:4px 54px 4px 10px}
+ #ov #hq #town .townBar{padding-block:3px}
+ #ov #hq #town .townBar button{padding:4px!important;min-height:34px!important}
+ #ov #hq #town .townInfo{bottom:46px}
+}
+#ov #hq #town button.townYield{width:max-content!important;max-width:145px;white-space:normal;font-size:12px!important;line-height:1.2!important}
+#ov #hq #town button.plot:active{transform:translate(-50%,-94%) scale(.98)!important}
+body #app #stage #ov:not([hidden]):has(#town)~#ovx{display:block!important;background:#492228!important;border:1px solid #d5aa63!important;color:#fff1c1!important;font-size:18px!important}
+#town .townInfo{z-index:4}
+#town .townHint{z-index:3}
+#town .townLoad{position:absolute;inset:0;display:grid;place-content:center;background:#132331ee;color:#ffecba;text-align:center;padding:12px;z-index:5}
+#town .townLoad button{margin:8px auto;width:auto!important}
+@media(max-aspect-ratio: 6/5) and (min-height:511px){
+ #ov #hq #town .townZoom{position:static;order:-1;transform:none;display:flex;background:#152735;justify-content:center;gap:8px;padding:4px}
+ #ov #hq #town .townTop{order:-2}
+ #ov #hq #town .townZoom button{height:32px!important;min-height:32px!important;width:54px!important;padding:1px!important}
+ #ov #hq #town .townZoom button:first-child{width:92px!important}
+}
+@media(max-height:510px) and (min-width:590px){
+ #ov #hq #town .townHint{left:6px;transform:none;width:calc(50% - 188px);bottom:52px}
+ #ov #hq #town .townHint button{max-width:100%;font-size:12px!important}
+ #ov #hq #town .plot span{font-size:10px;padding:1px 4px}
+}
+@media(max-width:589px), (min-height:511px) and (max-height:710px){
+ #ov #hq #town .townHint:not(:empty){position:static;transform:none;background:#172932;width:100%;padding:3px 0;flex:none}
+ #ov #hq #town .townHint button{padding:4px 10px!important;font-size:13px!important}
+ #ov #hq #town .townInfo{bottom:64px}
+}
 </style>`;
