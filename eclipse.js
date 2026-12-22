@@ -13,6 +13,14 @@ function eclipseRegalia(){
  }
  const info={n:'ชุดจักรพรรดิคราสนิรันดร์',c:'#ff7651',pn:{w:'ศาสตราผ่าสุริยัน',a:'เกราะปีกเพลิงทมิฬ',h:'มงกุฎกลืนตะวัน',c:'ตราคราสนิรันดร์',b:'รองเท้าย่ำดาวดับ'},
  b:[[2,{fd:.07},'ดาเมจสุดท้าย +7%'],[3,{cr:.08,hp:.14,red:.05},'คริติคอล +8% · HP +14% · ลดดาเมจที่ได้รับ 5%'],[5,{fd:.05,ls:.03},'พิพากษาสุริยคราส · ทุก 3 วิเมื่อโจมตี ฟันวงกว้างรอบเป้า 650% ฟื้น HP 4% · ดาเมจสุดท้าย +5% · ดูดเลือด +3%']]};
+ // Dedicated inventory textures are available even before the legacy atlas loads.
+ function iconURL(sl){return slots.includes(sl)?'/hd-eclipse-'+sl+'-v1.webp':null}
+ function icon(sl,size,u=0,cell=false){
+  const src=iconURL(sl);if(!src)return '';
+  const level=itUpLv(u),border=level?'outline:'+level+'px solid '+ITUPC[level]+';outline-offset:-'+level+'px;':'';
+  const align=cell?'display:block;margin:auto;':'vertical-align:middle;';
+  return '<img src="'+src+'" alt="'+info.pn[sl]+'" draggable="false" style="width:'+size+'px;height:'+size+'px;pointer-events:none;border-radius:12%;'+align+border+'">';
+ }
  function cost(sl){return sl==='w'?{rs:40,ec:80,hr:3,g:1800000}:{rs:24,ec:50,hr:2,g:1200000}}
  const can=c=>me.bag.length<MAXBAG&&Object.keys(c).every(k=>(k==='g'?me.gold:me.mat?.[k]||0)>=c[k]);
  function forge(sl){
@@ -73,6 +81,6 @@ function eclipseRegalia(){
    g.restore()
   }
  }
- return {mask,peer,info,forge,shop,wings,crown,plate,burst,draw,sun}
+ return {mask,peer,info,iconURL,icon,forge,shop,wings,crown,plate,burst,draw,sun}
 }
 module.exports=eclipseRegalia;

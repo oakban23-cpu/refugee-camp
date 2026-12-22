@@ -60,9 +60,18 @@ function withGearSets(html){
   replace('gearCrown(hy,hd,t,gear&&gear.h);','if(gear?.h?.ss===7&&hd===19)gearSets.eclipse.crown(hy);else gearCrown(hy,hd,t,gear&&gear.h);');
   replace('drawShadowSlash();drawRootBurst();','drawShadowSlash();drawRootBurst();gearSets.eclipse.draw();');
   replace("ชุดเซ็ตเป็นเกรด Ancient (แดง) อัตโนมัติ","ชุดเซ็ตเป็น Ancient ยกเว้นจักรพรรดิคราสนิรันดร์เป็น Cosmic");
-  replace('function itSetBack(x,id,P){', `function itSetBack(x,id,P){if(id===7){
-    x.save();x.translate(32,32);x.beginPath();x.arc(0,0,25,0,7);x.fillStyle='#180b22';x.fill();x.strokeStyle='#ffc665';x.lineWidth=2;x.stroke();
-    for(let j=0;j<16;j++){x.rotate(Math.PI/8);x.fillStyle=j%2?'#ff6034':'#ffe09c';x.beginPath();x.moveTo(-3,-23);x.lineTo(0,-32);x.lineTo(3,-23);x.fill()}x.restore();return}`);
+  // Use the same painted item in the bag, equipment slots, details, forge and collection.
+  // Keep set 7 independent of the atlas timer and the procedural fallback.
+  for(const [signature,guard] of [
+   ['itEquipURL(sl,T,fam,setId,up,ghost)', 'if(setId===7&&!ghost)return gearSets.eclipse.iconURL(sl);'],
+   ['itIcoURL(it,sl,cls)', 'if(it?.ss===7)return gearSets.eclipse.iconURL(sl||it.sl);'],
+   ['itIcoH(it,slot)', 'if(it?.ss===7)return gearSets.eclipse.icon(slot||it.sl,38,it.u,true);'],
+   ['itIcoImg(it,sl,px)', 'if(it?.ss===7)return gearSets.eclipse.icon(sl||it.sl,px||38,it.u);'],
+   ['itSetIco(id,sl)', 'if(+id===7)return gearSets.eclipse.icon(sl,26);']
+  ]){
+   const start='function '+signature+'{';
+   replace(start,start+guard);
+  }
   replace('drawWeapon(cls,wl||1,ay,t,P.skin,Pg,E,ak)','drawWeapon(cls,wl||1,ay,t,P.skin,Pg,E,ak,gear?.w?.ss===7&&wl===19)');
   replace('function drawWeapon(cls,c,ay,t,skin,Pg,E,ak){const K=ak||0,b=lkB(c),P=TPAL', "function drawWeapon(cls,c,ay,t,skin,Pg,E,ak,eclipsed){const K=ak||0,b=lkB(c),P=eclipsed?{m:'#b52432',e:'#ffe39a',h:'#25132b',gd:'#ffad42',gem:'#ff4522',gl:'255,80,30'}:TPAL");
   replace('boots2(la,ra,lkX(bt)?','boots2(la,ra,gear?.b?.ss===7&&bt===19?12:lkX(bt)?');
@@ -78,6 +87,7 @@ function withGearSets(html){
   replace('if(!down&&lk&&lk.u===uid)gearSigil(x,y,me.eq,performance.now()/1000);','if(!down&&lk&&lk.u===uid)gearSigil(x,y,me.eq,performance.now()/1000);else if(!down&&lk?.e7===31)gearSets.aura(x,y,gearSets.eclipse.peer(31),performance.now()/1000);');
   replace("it&&it.sl&&['w','a','h','b'].indexOf(it.sl)>=0?it:null","it&&it.sl&&['w','a','h','b','c'].indexOf(it.sl)>=0?it:null");
   replace('sc=Math.min(3.4,h/70)*(GPV.pose', 'sc=Math.min(3.4,h/70,gearSets.eclipse.mask(L.gear)===31?w/80:4)*(GPV.pose');
+  require('./gear-transfer')(replace,between);
   return html;
  }catch(e){console.warn('Gear-set feature not applied:',e.message);return original}
 }
