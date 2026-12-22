@@ -153,7 +153,7 @@ function withMonsterFinish(html){
 }
 function pageBytes(file){
  const equipped=require('./gear-set-hooks')(withMonsterFinish(withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8'))))));
- const html=require('./gm-mode')(equipped);
+ const html=require('./camp-management')(require('./gm-mode')(equipped),applyHooks);
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){
