@@ -261,7 +261,28 @@ const Commander = (()=>{
   const nine=fn=>Array.from({length:9},(_,j)=>fn(j));
   const position=j=>Number.isInteger(j)&&j>=0&&j<9;
   // Rewards stay claimable, but guard availability is evaluated at the raid timestamp.
-  const away=(s,i,at=Date.now())=>duty(s,i)>=0||s.until>at&&s.team.includes(i);
+  // A single sortie has a fixed end. Derive encounters from time, never from frame counts.
+  const patrolDuration=180000;
+  function patrolPhase(start,now){
+    const elapsed=Math.min(patrolDuration,Math.max(0,now-start));
+    const wave=Math.min(2,Math.max(0,Math.floor((elapsed-6000)/56000)));
+    const offset=elapsed-6000-wave*56000;
+    const phase=elapsed<6000?'out':elapsed===patrolDuration?'home':elapsed>=174000?'back':offset>=52000?'drop':'fight';
+    const wins=wave+(offset>=52000?1:0);
+    return {phase,wave,elapsed,offset,wins,wood:wins*2,stone:wins,dust:wins===3?1:0,xp:wins*6}
+  }
+  function patrolHome(s,now){
+    const start=s.patrol;
+    if(!start||now<start+patrolDuration)return;
+    const p=patrolPhase(start,now),c=s.camp;
+    const wood=Math.min(p.wood,999999-c.wood),stone=Math.min(p.stone,999999-c.stone),dust=Math.min(p.dust,999999-s.dust);
+    c.wood+=wood;c.stone+=stone;s.dust+=dust;
+    for(const i of s.team)s.xp[i]=Math.min(9900,s.xp[i]+p.xp);
+    s.patrolLog={end:start+patrolDuration,wood,stone,dust};
+    delete s.patrol
+  }
+  const away=(s,i,at=Date.now())=>duty(s,i)>=0||s.team.includes(i)&&
+    (s.until>at||!!s.patrol&&at>=s.patrol&&at<s.patrol+patrolDuration);
   const raidPercent=tier=>100+12*((amt(tier,5)||1)-1);
   const preferred=i=>[0,0,2,2,2,1,1,1,1][heroes[i].job];
   // Site 6 includes the gate, which exists even before the first wall upgrade.
@@ -386,10 +407,14 @@ const Commander = (()=>{
     const start=monday(now);
     if(start>s.contest.start)s.contest={start,tries:0,best:0,last:null};
     const d=s.guard;
-    if(!d.next||now<d.next)return;
+    if(!d.next||now<d.next){patrolHome(s,now);return}
     const count=1+Math.floor((now-d.next)/round);
     d.next+=count*round;
-    for(let n=Math.min(4,count);n>0;n--)resolveRaid(s,d.next-n*round,0)
+    for(let n=Math.min(4,count);n>0;n--){
+      const at=d.next-n*round;
+      patrolHome(s,at);resolveRaid(s,at,0)
+    }
+    patrolHome(s,now)
   }
   // The temple is turn-based. Persist only the path and final drop, never a
   // client-supplied payout. A room code is safe, chest, bonus chest or miss.
@@ -487,6 +512,49 @@ const Commander = (()=>{
     d.last=r;d.run=null;
     return {bounty:{gold:prize.gold,dust:prize.dust}}
   }
+  // Stable recipe IDs are stored in saves. A workshop holds one paid order until claimed.
+  const workshops=[
+    {site:5,name:'โรงตีเหล็ก',icon:'⚒'},
+    {site:3,name:'ร้านปรุงยา',icon:'⚗'},
+    {site:1,name:'ร้านอาหาร',icon:'🍲'},
+    {site:7,name:'โรงประดิษฐ์',icon:'💎'}
+  ];
+  const recipes=[
+    {shop:0,gear:0,wood:6,stone:5,gold:90,sec:90},
+    {shop:0,gear:1,wood:5,stone:7,gold:90,sec:90},
+    {shop:0,gear:2,wood:4,stone:4,gold:65,sec:60},
+    {shop:0,gear:3,wood:5,stone:3,gold:65,sec:60},
+    {shop:1,name:'ยากระตุ้น',boost:60,wood:2,stone:1,gold:20,sec:30},
+    {shop:1,name:'น้ำอมฤต',boost:150,wood:4,stone:3,gold:45,sec:75,level:2},
+    {shop:2,name:'ซุปผัก',food:12,wood:2,stone:1,gold:10,sec:20},
+    {shop:2,name:'สตูว์หม้อใหญ่',food:32,wood:4,stone:2,gold:25,sec:50,level:2},
+    {shop:3,gear:4,wood:4,stone:6,gold:80,sec:80},
+    {shop:3,gear:5,wood:3,stone:7,gold:80,sec:80}
+  ].map((r,id)=>({id,level:1,name:r.name||gear[r.gear].name,...r}));
+  function cleanShops(c,raw){
+    const jobs=workshops.map(({site},j)=>{
+      const job=raw?.jobs?.[j],r=Number.isInteger(job?.id)&&recipes[job.id];
+      if(!r||r.shop!==j||c.levels[site]<r.level||!Number.isSafeInteger(job.end)||job.end<r.sec*1000)return null;
+      return {id:r.id,end:job.end}
+    });
+    return {jobs,items:recipes.map(r=>r.gear===undefined?amt(raw?.items?.[r.id],99):0)}
+  }
+  function craftCheck(s,r,op,now,gold){
+    const c=s.camp,site=workshops[r.shop].site,job=c.shops.jobs[r.shop];
+    if(op==='useCraft'){
+      if(!c.shops.items[r.id])return 'emptyCraft';
+      if(r.boost)return s.trip!==null||s.until<=now?'needTraining':null;
+      return c.people.food+r.food*unit>pantry(c)*unit?'foodFull':null
+    }
+    if(op==='makeCraft'){
+      if(job)return 'craftBusy';
+      if(c.levels[site]<r.level)return 'craftLevel';
+      if(c.ruins&(1<<site))return 'craftFire';
+      if(c.wood<r.wood||c.stone<r.stone)return 'material';
+      if(!Number.isFinite(gold)||gold<r.gold)return 'gold'
+    }else if(job?.id!==r.id||job.end>now)return 'craftWait';
+    return (r.gear===undefined?c.shops.items[r.id]>=99:s.stock[r.gear]>=999999)?'craftFull':null
+  }
   function clean(v){
     const xp={};
     heroes.forEach((_,i)=>{if(Number.isInteger(v?.xp?.[i]))xp[i]=Math.max(0,Math.min(9900,v.xp[i]))});
@@ -507,10 +575,14 @@ const Commander = (()=>{
     const vault=templeClean(v?.vault);
     if(until||!team.length)vault.run=null;
     const camp=campData(v?.camp),guard=guardClean(v?.guard,xp);
+    camp.shops=cleanShops(camp,v?.camp?.shops);
     camp.ruins=damageMask(v?.camp?.ruins,camp.levels);
     camp.people=cleanVillage(camp,v?.camp?.people);
     camp.work=cleanWork(camp,v?.camp?.work,xp,team,guard.grid);
-    return {xp,team,until,vault,camp,contest:contest(v?.contest),guard,seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
+    const patrol=team.length&&!until&&!vault.run&&amt(v?.patrol,Number.MAX_SAFE_INTEGER-patrolDuration);
+    const log=v?.patrolLog,end=amt(log?.end,Number.MAX_SAFE_INTEGER);
+    return {xp,team,until,vault,camp,...(patrol?{patrol}:{}),
+      ...(end?{patrolLog:{end,wood:amt(log.wood,6),stone:amt(log.stone,3),dust:amt(log.dust,1)}}:{}),contest:contest(v?.contest),guard,seq:amt(v?.seq,Number.MAX_SAFE_INTEGER),stars,kit,dust:amt(v?.dust),
       stock:gear.map((_,k)=>amt(v?.stock?.[k])),trip,
       ...((trip!==null&&[1,skillVersion].includes(v?.tripSkills))?{tripSkills:v.tripSkills}:{}),
       last:routeOK(last?.id)&&(!last.win||gearOK(last.drop))?reward(last.id,!!last.win,last.drop,!!last.bonus,bonus>=minXP&&(bonus-minXP)%stepXP===0?bonus:0):null}
@@ -543,12 +615,31 @@ const Commander = (()=>{
     settle(s,now);
     const c=s.camp;
     let challenge=null;
+    if(s.patrol&&(['toggle','train','depart','vaultEnter','patrolStart'].includes(op)||
+      (['assign','wear','remove','star'].includes(op)&&s.team.includes(id))))return {err:'patrolBusy'};
     if(s.vault.run&&(['toggle','train','depart'].includes(op)||
       (['star','wear','remove'].includes(op)&&s.team.includes(id))))return {err:'vaultBusy'};
     if(['vaultEnter','vaultDoor','vaultTake','vaultPartial'].includes(op)){
       const result=templeOrder(s,op,id,now,random,gold);
       if(result.err)return result;
       bounty=result.bounty||null
+    }else if(['makeCraft','takeCraft','useCraft'].includes(op)){
+      const r=Number.isInteger(id)&&recipes[id];
+      if(!r)return {err:'invalid'};
+      const err=craftCheck(s,r,op,now,gold);
+      if(err)return {err};
+      const {items,jobs}=c.shops;
+      if(op==='makeCraft'){
+        cost=r.gold;c.wood-=r.wood;c.stone-=r.stone;
+        jobs[r.shop]={id,end:now+r.sec*1000}
+      }else if(op==='takeCraft'){
+        if(r.gear===undefined)items[id]++;else s.stock[r.gear]++;
+        jobs[r.shop]=null
+      }else{
+        items[id]--;
+        if(r.boost)s.until=Math.max(now,s.until-r.boost*1000);
+        else c.people.food+=r.food*unit
+      }
     }else if(op==='repair'){
       // The order names exactly the sites confirmed, even if another raid just landed.
       if(!id||damageMask(id,c.levels)!==id||(id&c.ruins)!==id)return {err:'stale'};
@@ -645,12 +736,15 @@ const Commander = (()=>{
       cost=Object.keys(s.xp).length?heroes[id].price:0;
       if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
       s.xp[id]=0;s.stars[id]=1;s.kit[id]=slots.map(()=>null);
-      if(!s.until&&!s.vault.run&&s.team.length<5)s.team.push(id)
+      if(!s.until&&!s.patrol&&!s.vault.run&&s.team.length<5)s.team.push(id)
     }else if(op==='toggle'){
       if(s.until||!valid(id)||!(id in s.xp)||duty(s,id)>=0)return {err:'locked'};
       if(s.team.includes(id))s.team=s.team.filter(j=>j!==id);
       else if(s.team.length<5)s.team.push(id);
       else return {err:'full'}
+    }else if(op==='patrolStart'){
+      if(!s.team.length||s.until||s.vault.run)return {err:'locked'};
+      s.patrol=now
     }else if(op==='depart'){
       if(s.until||!s.team.length||!routeOK(id))return {err:'locked'};
       c.boost=c.levels[2]*3;s.trip=id;s.tripSkills=skillVersion;s.until=now+routes[id].min*60000
@@ -695,6 +789,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

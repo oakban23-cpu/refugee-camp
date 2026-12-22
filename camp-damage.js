@@ -91,14 +91,21 @@ exports.hooks=[
  ["build:'พัฒนาอาคารแล้ว'","repair:'ซ่อมค่ายเรียบร้อยแล้ว',build:'พัฒนาอาคารแล้ว'"],
  ["source+'</strong>'+btn('gBack',film.week?'ดูอันดับ':'กลับแนวรบ')", "source+'</strong>'+(film.hit&&!HeroCamp.practice?'<small>เสียหายเพิ่ม · '+C.buildings.map((name,i)=>film.hit&(1<<i)?(i===6?'ประตูพัง':name+' ติดไฟ'):'').filter(Boolean).join(' · ')+'</small>':'')+btn('gBack',film.week?'ดูอันดับ':'กลับแนวรบ')"],
  ["<span>'+C.buildings[j]+' '","<span>'+((camp.ruins&(1<<j))?'🔥 ':'')+C.buildings[j]+' '"],
- ['function hqReplay(cv,b){',ruinFx.toString()+'\n'+raidScene.toString()+'\nfunction hqReplay(cv,b){'],
+ ["const result=Commander.siege(b),seq=result.steps;",`const result=Commander.siege(b),seq=result.steps;
+ const siegeArt=b.week?null:siegeAssets();
+ const repaint=()=>{if(cv.isConnected&&hqActive()&&HeroCamp.film===b)draw()};
+ if(siegeArt&&!siegeArt.ready)siegeArt.loaded.then(ok=>{if(ok)repaint()});
+ if(siegeArt&&b.hit&&typeof city!=='undefined')city.load(repaint);`],
+ ['if(w.boss)return drawCampBoss(b,w,team,kind,p,reduced);',`if(siegeArt?.ready)return drawSiege(siegeArt.images,b,w,team,kind,p,reduced);
+   if(w.boss)return drawCampBoss(b,w,team,kind,p,reduced);`],
+ ['function hqReplay(cv,b){',require('./camp-siege').source()+ruinFx.toString()+'\n'+raidScene.toString()+'\nfunction hqReplay(cv,b){'],
  ['campFlurry(w,h,t,D.w);','campFlurry(w,h,t,D.w);raidScene(g,HeroCamp.ruins,t,small);'],
  ['function hqDistrict(cv,levels){','function hqDistrict(cv,levels,ruins=0){'],
  ['groundWash(g,x,y-8,65,26,','if(i===6&&(ruins&64))continue;groundWash(g,x,y-8,65,26,'],
  ['Object.assign(HeroCamp,{','Object.assign(HeroCamp,{fix:0,'],
  ['}finally{g=save;CHA=an;DC3=rb;CHS=sh;CHE=fx}', ` }finally{
    try{
-    if(!gate&&!b.week)ruinFx(g,210,316,reduced?6:frame*2+p*2,true,.64,reduced?1:(p-.63)/.37)
+    if(!gate&&!b.week&&!siegeArt?.ready)ruinFx(g,210,316,reduced?6:frame*2+p*2,true,.64,reduced?1:(p-.63)/.37)
    }finally{g=save;CHA=an;DC3=rb;CHS=sh;CHE=fx}
   }`]
 ];

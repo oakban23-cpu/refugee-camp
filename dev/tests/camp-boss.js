@@ -36,10 +36,12 @@ async function page(file,encoding){
 
 // Exercise the actual view, click handlers and replay clock without a browser.
 // Sprite routines are supplied by the game and stubbed here, not combat math.
-function check(src,reduced){
+function check(src,reduced,enabled=true){
  let clock=0,tick,click,depth=0;
  const noop=()=>{},texts=[];
+ const images=[{},{}],sprites=new Set();let fields=0,evac=0;
  const ctx=new Proxy({
+  drawImage(img,x,y){if(img===images[0])fields++;if(img===images[1])sprites.add(x)},
   globalAlpha:1,save(){depth++},restore(){assert.ok(--depth>=0)},
   createLinearGradient:()=>({addColorStop:noop}),fillText:s=>texts.push(s)
  },{get:(obj,key)=>obj[key]??noop});
@@ -55,6 +57,12 @@ function check(src,reduced){
   performance:{now:()=>clock},matchMedia:()=>({matches:reduced}),
   requestAnimationFrame(fn){tick=fn;return 1},cancelAnimationFrame(){tick=null}};
  vm.runInNewContext(src,app);
+ if(enabled){
+  app.Image=class{};
+  app.siegeAssets.cache={ready:true,images};
+  app.campFolk=()=>evac++;
+  app.city={ready:()=>true,draw:noop,load:noop};
+ }
  const event=(action,id)=>({target:{closest:()=>({dataset:{action,id}})}});
  const frame=()=>{clock+=175;tick(clock);assert.equal(depth,0);assert.equal(app.g,null)};
  const saved=JSON.stringify(me.hq);
@@ -80,7 +88,7 @@ function check(src,reduced){
  for(const week of [0,C.week,C.week*2,C.week*3]){
   const b={...C.muster(state,now,2),week};
   const before=JSON.stringify(b);
-  H.film=b;H.practice=false;texts.length=0;
+  const oldFields=fields;H.film=b;H.practice=false;texts.length=0;
   app.hqView();
   const r=C.siege(b),lane=week?C.giantAt(week)[1]:1;
   click(event('gJump',4));
@@ -88,14 +96,26 @@ function check(src,reduced){
   for(let i=0;i<300&&elements.gdFinish.hidden;i++)frame();
   assert.equal(elements.gdFinish.hidden,false);
   assert.equal(elements.gdGateBar.value,r.steps.at(-1).gate);
-  assert.equal(JSON.stringify(b),before);
-  assert.ok(texts.includes('ป้องกันได้')||texts.some(s=>s.startsWith('-')));
+  assert.equal(JSON.stringify(b),before);assert.equal(fields>oldFields,enabled&&!week);
+  if(enabled&&!week){
+   r.steps.at(-1).strikes.forEach((st,i)=>assert.ok(texts.includes(['ซ้าย','กลาง','ขวา'][i]+' · '+(st.damage?'-'+st.damage:'ป้องกันได้'))))
+  }else assert.ok(texts.includes('ป้องกันได้')||texts.some(s=>s.startsWith('-')));
   assert.equal(JSON.stringify(me.hq),saved)
+ }
+ if(enabled){
+  const weak=C.clean({xp:{0:0},guard:{grid:[0],next:now},camp:{levels:[4,1,0,0,1,0,1,2]}});
+  C.settle(weak,now);H.film=weak.guard.logs[0];
+  assert.ok(H.film.hit);texts.length=0;app.hqView();
+  click(event('gEnd'));assert.equal(elements.gdGateBar.value,0);
+  assert.ok(texts.includes('ประตูแตก')&&texts.includes('ติดไฟ'));
+  assert.equal(depth,0);assert.equal(app.g,null);assert.equal(JSON.stringify(me.hq),saved);
+  assert.equal(evac>0,!reduced);
+  assert.deepEqual([...sprites].sort(),[22,27,610,706]);
  }
 }
 (async()=>{
  const src=await page('public/index.html','gzip');
- check(src,false);check(src,true);
+ check(src,false);check(src,true);check(src,false,false);
  check(await page('dev/src/index.html',''),false);
- console.log('OK: both pages, regular and weekly bosses, drills, controls, reduced motion, save isolation and single payout')
+ console.log('OK: both pages, siege, breach, evacuation, archers, tower, catapult, ram, fallback and weekly bosses, drills, controls, reduced motion, save isolation and single payout')
 })().catch(err=>{console.error(err);process.exitCode=1});

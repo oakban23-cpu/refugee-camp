@@ -22,7 +22,7 @@ function workPanel(s,now,btn,time){
    '<small>+'+rate+' '+job.unit+'/ชม. · '+(next?time(next):'คลังเต็ม')+'</small></div></div>'+
    '<progress aria-label="'+job.name+'" max="'+cap+'" value="'+qty+'"></progress>'+btn('recall','เรียกกลับ',j));
   const available=ids.filter(i=>C.duty(s,i)<0&&!s.guard.grid.includes(i)&&
-   !(s.team.includes(i)&&(s.until||s.vault.run)));
+   !(s.team.includes(i)&&(s.until||s.patrol||s.vault.run)));
   const byRate=(a,b)=>C.output(s,j,b)-C.output(s,j,a)||a-b;
   const options=available.sort(byRate).map(i=>'<option value="'+i+'" '+(HeroCamp.workChoice?.[j]===i?'selected':'')+'>'+
    label(i)+' · +'+C.output(s,j,i)+'/ชม.'+(s.team.includes(i)?' (อยู่ในทีม)':'')+'</option>').join('');
@@ -66,7 +66,7 @@ module.exports=function workerHooks(){
   ["if(op==='detail'){HeroCamp.hero=",`if(op==='workHome'){HeroCamp.tab=0;HeroCamp.workOpen=true;HeroCamp.confirm=null;hqView();$('hq').querySelector('.cmJobs')?.scrollIntoView({block:'nearest'});return}
   if(op==='detail'){HeroCamp.hero=`],
   // Keep assigned residents out of the idle/training pool. Use their actual post in the district.
-  ['if(Commander.away(s,i,now)){if(s.trip===null)', 'if(Commander.duty(s,i)>=0)continue;\n  if(Commander.away(s,i,now)){if(s.trip===null)'],
+  ['if(Commander.away(s,i,now)){if(s.trip===null)', 'if(Commander.duty(s,i)>=0||s.patrol&&s.team.includes(i))continue;\n  if(Commander.away(s,i,now)){if(s.trip===null)'],
   ['const available=trainees?stops.filter(a=>a[1]!==115):stops;',`const workers=Commander.workplaces.flatMap((job,j)=>{
      const i=s.camp.work[j].hero;if(i===null)return [];
      const [, ,x,y]=stops.find(a=>a[4]===job.pose);

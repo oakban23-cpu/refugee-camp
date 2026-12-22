@@ -35,7 +35,7 @@ async function exercise(file){
  let t=now,saved,alert;
  const store=new Map(),nodes={hqOpen:{classList:{toggle(k,v){alert=!!v}}}};
  const ov={hidden:false,dataset:{k:'commander'},scrollTop:0,set innerHTML(v){
-  this.html=v;nodes.hq={querySelectorAll:()=>[],insertAdjacentHTML(){}};
+  this.html=v;nodes.hq={appendChild:el=>{root=el},querySelectorAll:()=>[],insertAdjacentHTML(){}};
   for(let i=0;i<3;i++)nodes['workHero'+i]=v.includes('id="workHero'+i+'"')?{focus(){}}:null;
   nodes.cmTarget=v.includes('id="cmTarget"')?{focus(){}}:null;
   nodes.district=v.includes('id="district"')?{parentElement:{nextElementSibling:{scrollIntoView(){}}}}:null;
@@ -101,6 +101,42 @@ async function exercise(file){
  click('fixAsk',65);click('repair',65);await new Promise(setImmediate);
  assert.deepEqual([saved.camp.ruins,saved.camp.wood,saved.camp.stone],[0,22,11]);
  assert.doesNotMatch(ov.html,/ซ่อมทั้งหมด/);
+ // Exercise the mounted map and the actual delegated order handlers together.
+ let root;
+ const box={clientWidth:390,clientHeight:680,contains:()=>false};
+ const land={style:{},querySelectorAll:()=>[0,1].map(()=>({getContext:()=>({})}))};
+ const panel={},hint={};
+ x.Image=class{decode(){return Promise.resolve()}};
+ x.ResizeObserver=class{observe(){}};
+ x.requestAnimationFrame=()=>{};
+ x.document={createElement:()=>({querySelector:k=>({'.huntField':{querySelector:()=>({getContext:()=>({})})},'.townWindow':box,'.townLand':land,'.townInfo':panel,'.townHint':hint}[k])})};
+ const local=key=>root.onclick({target:{closest:()=>({dataset:{local:key}})}});
+ const plot=id=>root.onclick({target:{closest:()=>({dataset:{plot:String(id)}})}});
+ click('town',0);plot(1);assert.match(panel.innerHTML,/ร้านอาหาร/);
+ local('shop2');assert.match(root.innerHTML,/ซุปผัก/);
+ const before=me.gold;
+ click('makeCraft',6);click('makeCraft',6);await new Promise(setImmediate);
+ assert.equal(me.gold,before-10);assert.match(root.innerHTML,/craftClock/);
+ assert.equal(saved.camp.shops.jobs[2].end,t+20000);
+ local('shopClose');assert.doesNotMatch(root.innerHTML,/craftCard/);
+ t+=20000;x.hqTick();assert.match(root.innerHTML,/ผลิตของ ✓ 1/);
+ local('shop2');assert.match(root.innerHTML,/takeCraft/);
+ click('takeCraft',6);await new Promise(setImmediate);
+ assert.equal(saved.camp.shops.items[6],1);
+ assert.match(root.innerHTML,/ใช้/);
+ click('useCraft',6);await new Promise(setImmediate);
+ assert.equal(saved.camp.shops.items[6],0);
+ local('shopClose');
+ me.hq=C.clean({team:[1,2],xp:{1:0,2:0},guard:{grid:[1]}});
+ x.hqView();plot(6);assert.match(panel.innerHTML,/ล่านอกกำแพง/);
+ local('hunt');assert.match(root.innerHTML,/ไม่ช่วยป้องกันค่าย/);
+ click('patrolStart',0);await new Promise(setImmediate);
+ assert.equal(saved.patrol,t);assert.match(root.innerHTML,/huntBag/);
+ local('huntClose');assert.match(root.innerHTML,/ล่าอยู่/);
+ t+=C.patrolDuration;x.hqTick();local('hunt');
+ assert.match(root.innerHTML,/กลับถึงค่ายแล้ว/);
+ click('patrolStart',0);await new Promise(setImmediate);
+ assert.equal(saved.patrol,t);assert.equal(saved.xp[1],18);
  console.log('PASS camp management',file);
 }
 (async()=>{for(const file of ['public/index.html','dev/src/index.html'])await exercise(file)})().catch(e=>{console.error(e);process.exitCode=1});

@@ -101,6 +101,16 @@ module.exports=function withManagement(html,applyHooks){
  const farmRow=part.split('\n').find(line=>line.includes("(levels[8]?'<div")&&line.includes("btn('harvest'"));
  if(!farmRow){console.warn('Camp management: missing harvest controls');return html}
  const ui=applyHooks(part,[
+  ["ov.dataset.k='commander';hqView()", "ov.dataset.k='commander';HeroCamp.town=true;HeroCamp.hunt=false;HeroCamp.shop=null;HeroCamp.townCam=null;hqView()"],
+  ["const b=e.target.closest('[data-action]');if(!b||HeroCamp.busy||b.disabled)return;",`const b=e.target.closest('[data-action]');if(!b||HeroCamp.busy||b.disabled)return;
+  if(!['harvest','villageTake','collectWork','makeCraft','takeCraft','useCraft','patrolStart'].includes(b.dataset.action)){HeroCamp.town=false;HeroCamp.hunt=false;HeroCamp.shop=null}`],
+  ["$('district')?.parentElement.nextElementSibling?.scrollIntoView", "$('district')?.closest?.('.vMap')?.nextElementSibling?.scrollIntoView"],
+  ["HeroCamp.practice=op==='gTrial';","HeroCamp.tab=5;HeroCamp.practice=op==='gTrial';"],
+  ["nav(0,'ค่าย')","btn('town','แผนที่เมือง')+nav(0,'บริหาร')"],
+  ["if(op==='site'){HeroCamp.site=id;",`if(op==='town'){HeroCamp.town=true;HeroCamp.tab=0;HeroCamp.film=null;HeroCamp.confirm=null;ov.scrollTop=0;hqView();return}
+  if(op==='site'){HeroCamp.tab=6;HeroCamp.site=id;`],
+  ...require('./camp-shops').hooks,
+  ...require('./camp-patrol').hooks,
   ...require('./camp-workers')(),
   ...require('./camp-population').hooks,
   ...require('./camp-damage').hooks,
@@ -118,9 +128,9 @@ module.exports=function withManagement(html,applyHooks){
   ["btn('tab',d.pending?'ดูผลศึก':'ไปแนวรบ',5,false,'gold')",`btn('tab',d.pending?'ดูผลศึก':'ไปแนวรบ',5,false,d.pending?'':'gold')+
   (d.pending?'</div><div class="hqrow exEntry"><div>รางวัลป้องกันค่าย<small>'+money(d.gold)+' ทอง · '+d.dust+' เศษดาว</small></div>'+btn('spoils','รับรางวัล',0,false,'gold'):'')`],
   ["'<small>ทรัพยากรไม่พอ · หาเพิ่มได้จากฟาร์มและผจญภัย</small>'","campDesk.budget(camp,campDesk.plan(camp,me.gold,i),time)"],
-  ["if(op==='site'){HeroCamp.site=id;", "if(op==='site'){HeroCamp.tab=6;HeroCamp.site=id;"],
-  ["hqScene();campVillage", "if($('cmTarget'))$('cmTarget').onchange=e=>{campDesk.pick(+e.target.value);hqView();$('cmTarget')?.focus({preventScroll:true})};\n  hqScene();campVillage"]
+
+  ["hqScene();campVillage($('hqScene'),true);", "if(HeroCamp.town)campTown(view,btn,msg);else{if($('cmTarget'))$('cmTarget').onchange=e=>{campDesk.pick(+e.target.value);hqView();$('cmTarget')?.focus({preventScroll:true})};\n  hqScene();campVillage($('hqScene'),true);}"]
  ]);
- return ui?(html.slice(0,start)+require('./camp-evolution').source()+require('./camp-population').source()+ui+html.slice(end)).replace('</head>',css+require('./camp-evolution').css+require('./camp-population').css+require('./camp-damage').css+'</head>'):html;
+ return ui?(html.slice(0,start)+require('./camp-evolution').source()+require('./camp-population').source()+require('./camp-town').source()+ui+html.slice(end)).replace('</head>',css+require('./camp-evolution').css+require('./camp-population').css+require('./camp-damage').css+require('./camp-town').css+require('./camp-shops').css+require('./camp-patrol').css+'</head>'):html;
 };
 module.exports.campManagement=campManagement;
