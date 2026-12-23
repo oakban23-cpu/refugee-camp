@@ -42,7 +42,7 @@ function townSpeech(ctx,x,y,text){
 // The city is a view of the settled HQ, never another source of save data.
 function campTown(view,btn,msg){
  const C=Commander,c=view.camp,L=c.levels,v=C.villageInfo(c),H=HeroCamp;
- const sites=[[500,339,218],[285,448,161],[275,213,151],[725,213,148],[715,449,153],[278,753,154],[500,854,128],[500,595,168],[723,750,167],[500,727,111]];
+ const sites=c.plan?C.havenLayout(L,c.plan).plots:[[500,339,218],[285,448,161],[275,213,151],[725,213,148],[715,449,153],[278,753,154],[500,854,128],[500,595,168],[723,750,167],[500,727,111]];
  const host=$('hq'),root=document.createElement('div');
  root.id='town';host.appendChild(root);
  const action=(tag,label)=>'<button data-local="'+tag+'">'+label+'</button>';
@@ -92,18 +92,19 @@ function campTown(view,btn,msg){
   '<div class="townWindow"><div class="townLand"><canvas width="1254" height="1254"></canvas><canvas width="1000" height="1000"></canvas>'+
   sites.map(([x,y,h],i)=>'<button class="plot" data-plot="'+i+'" style="left:'+x/10+'%;top:'+y/10+'%;height:'+h/10+'%;width:'+Math.max(h,167)/10+'%"><span>'+
     (c.ruins&(1<<i)?'🔥 ':'')+C.buildings[i]+(L[i]?' '+L[i]:' ＋')+'</span></button>').join('')+markers()+'</div><div class="townLoad" role="status">กำลังเปิดแผนที่…</div></div>'+
-  '<div class="townZoom">'+action('hunt',view.patrol?'⚔ ล่าอยู่':'⚔ ล่า')+action('in','＋')+action('reset','กลาง')+action('out','−')+'</div>'+
+  '<div class="townZoom">'+(H.visit?action('ledger','บริหาร'):'')+action('hunt',view.patrol?'⚔ ล่าอยู่':'⚔ ล่า')+action('in','＋')+action('reset','กลาง')+action('out','−')+'</div>'+
   '<div class="townHint" role="status"></div><div class="townInfo" hidden></div>'+
-  '<div class="townBar">'+action('ledger','บริหาร')+btn('tab','ชาวบ้าน',9)+btn('tab','จัดทีม',2)+btn('tab','ผจญภัย',3)+btn('tab','ป้องกัน',5)+'</div>'+shopWindow;
+  '<div class="townBar">'+(H.visit?btn('walk','เดินในค่าย'):action('ledger','บริหาร'))+btn('tab','ชาวบ้าน',9)+btn('tab','จัดทีม',2)+btn('tab','ผจญภัย',3)+btn('tab','ป้องกัน',5)+'</div>'+shopWindow;
  if(H.hunt)watchPatrol(root,view);
  const q=k=>root.querySelector(k),box=q('.townWindow'),land=q('.townLand'),info=q('.townInfo'),hint=q('.townHint');
  hint.innerHTML=notice;
  if(msg)hint.textContent=msg;
  const [base,fx]=land.querySelectorAll('canvas'),ctx=base.getContext('2d'),ink=fx.getContext('2d');
- function render(backdrop){
+ function render(backdrop,art){
   if(!root.isConnected||!city.ready())return;
   ctx.setTransform(1.254,0,0,1.254,0,0);ctx.clearRect(0,0,1000,1000);
   if(backdrop)ctx.drawImage(backdrop,0,0,1000,1000);
+  if(art)for(const item of c.plan.slice(10))gardenItem(ctx,art,item);
   for(const [i,[x,y,h]] of sites.entries()){
    if(i===6&&damage.gate)continue;
    ctx.save();ctx.fillStyle='#2b1b155c';ctx.beginPath();ctx.ellipse(x,y-10,h*.42,h*.1,0,0,7);ctx.fill();
@@ -119,8 +120,12 @@ function campTown(view,btn,msg){
    if(root.isConnected)loading.innerHTML='โหลดภาพเมืองไม่สำเร็จ'+action('retry','ลองอีกครั้ง')+action('ledger','บริหารค่าย')
   };
   backdrop.onerror=fail;
-  backdrop.onload=()=>city.load(()=>{render(backdrop);loading.hidden=true},fail);
-  backdrop.src='/camp-valley.webp';
+  backdrop.onload=()=>{
+   const display=art=>city.load(()=>{render(backdrop,art);loading.hidden=true},fail);
+   if(!c.plan||c.plan.length===10)return display();
+   const art=new Image();art.onload=()=>display(art);art.onerror=fail;art.src='/camp-garden.webp'
+  };
+  backdrop.src=c.plan?'/camp-haven.webp':'/camp-valley.webp';
  }else{city.load(render);render()}
  const p=H.townCam??={x:.5,y:.46,z:1},touches=new Map();
  let size=0,moved=false;

@@ -1,10 +1,10 @@
 'use strict';
 const errors={
- craftBusy:'ร้านนี้มีงานอยู่แล้ว',craftLevel:'ระดับอาคารไม่พอ',craftFire:'ซ่อมอาคารก่อนผลิต',
+ moodFull:'ขวัญกำลังใจเต็มแล้ว',goldFull:'ทองเต็มแล้ว',craftBusy:'ร้านนี้มีงานอยู่แล้ว',craftLevel:'ระดับอาคารไม่พอ',craftFire:'ซ่อมอาคารก่อนผลิต',
  craftWait:'ยังรับงานนี้ไม่ได้',craftFull:'คลังเต็ม',emptyCraft:'ของหมด',
  needTraining:'เริ่มฝึกทีมก่อนใช้ยา',foodFull:'ที่เก็บอาหารไม่พอ'
 };
-function shopPanel(s,index,btn,now,gold,message){
+function shopPanel(s,index,btn,now,gold,message,indoor=false){
  const C=Commander,c=s.camp,w=C.workshops[index],level=c.levels[w.site],job=c.shops.jobs[index];
  const local=(key,label)=>'<button data-local="'+key+'">'+label+'</button>';
  const ready=job&&now>=job.end;
@@ -32,8 +32,8 @@ function shopPanel(s,index,btn,now,gold,message){
     (qty&&!item?btn('useCraft','ใช้',r.id,!!use):'')+'</div>')
  }).join('');
  return '<div class="craftShade"><div class="craftCard" role="dialog" aria-label="'+w.name+'">'+
-  '<div class="craftHead"><strong>ย่านการค้า</strong>'+local('shopClose','กลับเมือง')+'</div>'+
-  '<div class="craftTabs active'+index+'">'+tabs+'</div>'+banner+
+  '<div class="craftHead"><strong>ย่านการค้า</strong>'+local('shopClose',indoor?'ปิด':'กลับเมือง')+'</div>'+
+  (indoor?'':'<div class="craftTabs active'+index+'">'+tabs+'</div>')+banner+
   '<div role="status">'+(message||'')+'</div>'+task+list+
   (index===0||index===3?btn('tab','คลังอุปกรณ์ฮีโร่',4):'<small>ของที่รับแล้วเก็บได้สูตรละ 99 ชิ้น</small>')+'</div></div>'
 }
@@ -45,7 +45,12 @@ exports.hooks=[
   if(HeroCamp.craftTick&&now>=HeroCamp.craftTick){hqView();return}
   for(const e of $('hq').querySelectorAll('.craftClock'))e.value=e.max-Math.max(0,+e.dataset.end-now)
  }`],
- ["if(op==='build')HeroCamp.construction=",`if(['makeCraft','takeCraft','useCraft'].includes(op)){
+ ["if(op==='build')HeroCamp.construction=",`if(op==='frontline'&&HeroCamp.visit?.raid){HeroCamp.visit.raid.saved=true;msg='บันทึกผลศึกแล้ว'}
+  if(op==='encounter')msg=havenOutcomes[id];
+  if(op==='buySupply'||op==='sellSupply'){
+   const r=Commander.market[id];msg=(op==='buySupply'?'ซื้อ':'ขาย')+r.name+' × '+r.qty+' แล้ว'
+  }
+  if(['makeCraft','takeCraft','useCraft'].includes(op)){
    msg=({makeCraft:'เริ่มผลิต ',takeCraft:'รับแล้ว · ',useCraft:'ใช้แล้ว · '})[op]+Commander.recipes[id].name
   }
   if(op==='build')HeroCamp.construction=`]

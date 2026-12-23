@@ -123,7 +123,7 @@ exports.hooks=[
  ['if(!s||HeroCamp.busy)return;',`if(!s||HeroCamp.busy)return;
  if(HeroCamp.patrolEnd&&now>=HeroCamp.patrolEnd&&!HeroCamp.film){hqView('ทีมล่ากลับถึงค่ายแล้ว');return}`],
  ["if(op==='formation'){HeroCamp.draft=null;", "if(op==='patrolStart'){HeroCamp.hunt=true;HeroCamp.town=true;HeroCamp.tab=0}if(op==='formation'){HeroCamp.draft=null;"],
- ["if(op==='defend')order.expected=", "hqMsg.patrolBusy='ทีมกำลังล่านอกกำแพง โปรดรอจนกลับค่าย';if(op==='defend')order.expected="]
+ ["if(op==='defend')order.expected=", "hqMsg.patrolBusy='ทีมกำลังล่านอกกำแพง โปรดรอจนกลับค่าย';if(op==='frontline')order.expected=HeroCamp.visit?.raid?.expected;if(op==='defend')order.expected="]
 ];
 exports.css=`<style>
 #town .huntPanel{width:min(100%,610px)}

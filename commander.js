@@ -101,10 +101,87 @@ const Commander = (()=>{
   const eraAt=lv=>Math.min(4,Math.floor(amt(lv,20)/5));
   const buildingCap=i=>i===0?20:5;
   const cityStorage=lv=>Math.max(0,eraAt(lv)-1)*6;
+const havenPlots=[[500,306,193],[295,377,138],[276,228,122],[709,239,130],[719,383,135],[231,615,140],[495,768,114],[822,569,132],[694,632,158],[357,714,115]];
+const havenSizes=[80,46,60,46,25];
+function havenPlan(c){
+ return c.plan?c.plan.map(a=>a.slice()):havenPlots.map(([x,y])=>[x,y])
+}
+function planError(plan,paths=true){
+ if(!Array.isArray(plan)||plan.length<10||plan.length>170)return 'space';
+ const boxes=[],seen=new Set();
+ let furniture=0;
+ for(let i=0;i<plan.length;i++){
+  const a=plan[i],building=i<10;
+  if(!Array.isArray(a)||a.length!==(building?2:4)||!a.every(Number.isSafeInteger))return 'siteInvalid';
+  const [x,y,k,flip]=a;
+  if(!building&&(k<0||k>4||flip<0||flip>1))return 'siteInvalid';
+  if(i===6&&(x!==495||y!==768))return 'gateFixed';
+  const original=building&&x===havenPlots[i][0]&&y===havenPlots[i][1];
+  if(!original&&(x%25||y%25||x<100||x>875||y<175||y>750))return 'siteInvalid';
+  const road=k===4;
+  if(!building&&!road&&++furniture>48)return 'space';
+  const w=building?havenPlots[i][2]*.37:road?10:[24,19,10,19][k],h=building?havenPlots[i][2]*.53:road?10:21;
+  const cy=road?y:y-h/2;
+  if(!original&&(x-w<78||x+w>890||y-h<131||Math.hypot((x-494)/1.1,cy-446)<77+Math.max(w,h/2)||
+    Math.abs(x-494)<w+27&&Math.abs(cy-524)<h/2+22||
+    [[176,252],[799,254],[168,590],[687,681]].some(([a,b])=>Math.abs(x-a)<w+32&&Math.abs(cy-b)<h/2+20)))return 'terrain';
+  if(seen.has(x+','+y))return 'overlap';
+  seen.add(x+','+y);
+  for(const [a,b,r,t] of boxes)if(Math.abs(x-a)<w+r&&Math.abs(cy-b)<h/2+t)return 'overlap';
+  boxes.push([x,cy,w,h/2])
+ }
+ if(!paths)return '';
+ // Include future buildings so construction can never seal off an entrance.
+ const map=havenLayout(Array(10).fill(1),plan),seenCells=new Set();
+ const todo=[[500,525]];
+ for(let j=0;j<todo.length;j++){
+  const [x,y]=todo[j];
+  for(const [a,b] of [[x+12.5,y],[x-12.5,y],[x,y+12.5],[x,y-12.5]]){
+   const key=a*10000+b;
+   if(seenCells.has(key)||!map.open(a,b))continue;
+   seenCells.add(key);todo.push([a,b])
+  }
+ }
+ if([...map.plots.map(([x,y])=>[x,y+24]),[495,935]].some(([x,y])=>!todo.some(([a,b])=>Math.hypot(x-a,y-b)<23)))return 'pathBlocked';
+ return ''
+}
+function havenLayout(levels,plan){
+ const plots=havenPlots.map(([x,y,h],i)=>plan?[...plan[i],h]:[x,y,h]);
+ const items=plan?.slice(10).filter(a=>a[2]!==4)||[];
+ const rocks=[[494,446,60,51],[176,252,38,25],[799,254,34,24],[168,590,40,24],[687,681,28,19]];
+ function open(x,y){
+  if(x<79||x>882||y<145||y>954)return false;
+  if(y>776&&y<910&&(x<464||x>523))return false;
+  if(y>=910&&(x<350||x>655))return false;
+  if(rocks.some(([a,b,w,h])=>((x-a)/w)**2+((y-b)/h)**2<1))return false;
+  if(items.some(([a,b,k])=>Math.abs(x-a)<[25,20,12,20][k]&&Math.abs(y-b+9)<16))return false;
+  return !plots.some(([a,b,h],i)=>levels[i]&&!(i===6&&Math.abs(x-a)<24)&&Math.abs(x-a)<h*.37+9&&y>b-h*.52&&y<b+4)
+ }
+ // Route taps around footprints on an 80 by 80 grid. Do not cut corners.
+ function route(x,y,tx,ty){
+  const cell=12.5,index=(x,y)=>Math.round(y/cell)*80+Math.round(x/cell);
+  const point=k=>[k%80*cell,Math.floor(k/80)*cell];
+  const start=index(x,y),queue=[start],prev=new Map([[start,null]]);
+  let best=start,dist=Infinity;
+  for(let j=0;j<queue.length;j++){
+   const k=queue[j],[a,b]=point(k),d=Math.hypot(a-tx,b-ty);
+   if(d<dist){dist=d;best=k;if(d<9)break}
+   for(const [u,v] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+    const n=k+u+v*80;
+    if(prev.has(n)||!open(a+u*cell,b+v*cell))continue;
+    if(u&&v&&(!open(a+u*cell,b)||!open(a,b+v*cell)))continue;
+    prev.set(n,k);queue.push(n)
+   }
+  }
+  const path=[];for(let k=best;k!==start;k=prev.get(k))path.push(point(k));
+  return path.reverse()
+ }
+ return {plots,open,route}
+}
   function campData(c){
     const levels=defaults.map((x,i)=>Math.max(x,amt(c?.levels?.[i],buildingCap(i))));
     for(let i=1;i<levels.length;i++)levels[i]=Math.min(levels[i],levels[0]);
-    return {levels,wood:amt(c?.wood??24),stone:amt(c?.stone??12),farmAt:amt(c?.farmAt,Number.MAX_SAFE_INTEGER),
+    return {levels,...(c?.visitRound?{visitRound:amt(c.visitRound,Number.MAX_SAFE_INTEGER)}:{}),...(c?.plan&&!planError(c.plan,false)?{plan:havenPlan(c)}:{}),wood:amt(c?.wood??24),stone:amt(c?.stone??12),farmAt:amt(c?.farmAt,Number.MAX_SAFE_INTEGER),
       reserve:amt(c?.reserve,capacity({levels})),training:amt(c?.training,90)||50,boost:amt(c?.boost,15)}
   }
   const capacity=c=>8+6*c.levels[9]+cityStorage(c.levels[0]);
@@ -321,9 +398,13 @@ const Commander = (()=>{
       taken.add(i);return i
     })
   }
+  // Per wave, 2 bits per approach encode the fraction stopped (0..3).
+  const validFront=a=>Array.isArray(a)&&a.length===10&&Array.from(a).every(x=>Number.isInteger(x)&&x>=0&&x<=63);
   function guardClean(v,xp){
     const logs=Array.isArray(v?.logs)?v.logs.slice(0,4).filter(b=>b&&Array.isArray(b.units)).map(b=>({
       at:amt(b.at,Number.MAX_SAFE_INTEGER),tier:amt(b.tier,5)||1,help:amt(b.help,2),fort:[0,1,2].map(j=>amt(b.fort?.[j],5)),
+      ...(!b.week&&validFront(b.front)?{front:b.front.slice()}:{}),
+      ...(!b.week&&Number.isInteger(b.sortie)&&b.sortie>=0&&b.sortie<1048576?{sortie:b.sortie}:{}),
       ...([1,skillVersion].includes(b.bossSkills)?{bossSkills:b.bossSkills}:{}),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
       ...(b.ruins&&!b.week?{ruins:damageMask(b.ruins)}:{}),
@@ -363,14 +444,19 @@ const Commander = (()=>{
       if(v.key==='pack')strike[v.lane]+=v.battle;
       if(v.key==='nova')for(let j=0;j<3;j++)strike[j]+=v.battle
     }
+    // Two bits per wave. Zero means the player did not strike, 1..3 select one lane.
+    const free=!b.week&&validFront(b.front),live=!free&&!b.week&&Number.isInteger(b.sortie);
     const total=lanes.reduce((n,x)=>n+x,0);
     for(let n=1;n<=10&&gate>0;n++){
       const boss=!!b.week||n%5===0,base=b.week?400+200*n+25*n*n:[140,220,320,440,615,610,760,930,1140,1540][n-1];
       const before=[wall,gate],skill=b.help&&n%5===0?b.help:0;
+      const lane=live?((b.sortie>>((n-1)*2))&3)-1:-1;
       const strikes=lanes.map((p,j)=>{
         const target=Math.round(base*(b.week?1:raidPercent(b.tier)/100)*(boss?(j===focus?1.65:.8):((j+n)%3===0?1.25:.9)));
-        const attack=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0))+
+        const defense=Math.round(.74*p+total*.26/3+tower*55+(skill===1?500:0)+(live?65:0)+(lane===j?650:0))+
           (boss?strike[j]+bonus.all+(j===focus?bonus.focus:0):0);
+        const stopped=free?(b.front[n-1]>>(2*j))&3:0;
+        const attack=free?Math.min(target,Math.round(defense*.55+target*stopped/3)):defense;
         score+=Math.min(target,attack);
         const leak=Math.max(0,target-attack);
         const raw=leak*.39*(skill===2?.25:1);
@@ -384,15 +470,17 @@ const Commander = (()=>{
       const heal=gate>0?Math.min(wallMax-wall,repair,100+clinic*12):0;
       const extra=gate>0&&boss?Math.min(wallMax-wall-heal,forge):0;
       wall+=heal+extra;
-      steps.push({n,boss,before,wall,gate,strikes,heal:heal+extra,damage,skill,
+      steps.push({n,boss,before,wall,gate,...(live?{lane}:{}),strikes,heal:heal+extra,damage,skill,
         ...(boss&&skills.length?{skills,extra}:{}),
         ...(boss&&pairs.length?{combos:pairs}:{})})
     }
     const win=gate>0,cleared=steps.length-(win?0:1);
     return {steps,win,cleared,wallMax,score:score+gate+wall,gold:total?cleared*30+(win?200:0):0,dust:total?Math.floor(cleared/3)+(win?3:0):0}
   }
-  function resolveRaid(s,at,help){
-    const d=s.guard,b=muster(s,at,help),r=siege(b);
+  function resolveRaid(s,at,help,sortie){
+    const d=s.guard,b=muster(s,at,help);
+    if(validFront(sortie))b.front=sortie.slice();else if(sortie!==undefined)b.sortie=sortie;
+    const r=siege(b);
     if(!r.win)breach(s.camp,b,r);
     d.logs.unshift(b);d.logs.length=Math.min(4,d.logs.length);
     if(d.pending<4&&(r.gold||r.dust)){
@@ -608,6 +696,14 @@ const Commander = (()=>{
     const def=Math.round((42+[65,28,8,0,12,5,15,40,16][job])*scale)+plus('def');
     return {hp,atk,def,power:Math.round(hp/10+atk*2+def)}
   }
+  // Stable for this slot and round. The client submits a choice, never the reward.
+  function visitor(slot,period){
+    let seed=period>>>0;
+    for(const ch of String(slot))seed=Math.imul(seed^ch.charCodeAt(0),16777619);
+    seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+    return ((seed^(seed>>>16))>>>0)%3
+  }
+  const market=[{key:'wood',name:'ไม้',qty:5,buy:100,sell:40},{key:'stone',name:'หิน',qty:5,buy:150,sell:60}];
   function apply(state,cmd,gold,now,random=Math.random){
     const s=clean(state),{id,op,seq,period}=cmd;
     let cost=0,loot=null,bounty=null;
@@ -646,6 +742,26 @@ const Commander = (()=>{
       const bill=damageInfo(id);
       if(c.wood<bill.wood||c.stone<bill.stone)return {err:'material'};
       c.wood-=bill.wood;c.stone-=bill.stone;c.ruins&=~id
+    }else if(op==='encounter'){
+      if(period!==Math.floor(now/round)||(c.visitRound||0)>period)return {err:'stale'};
+      if(!Number.isInteger(id)||id<0||id>=6||Math.floor(id/2)!==visitor(cmd.slot,period))return {err:'invalid'};
+      const p=c.people;
+      if(id===2){
+        if(p.count>=housing(c)||p.count+p.waiting>=64)return {err:'housing'};
+        if(!p.count)p.at=now;
+        p.count++;p.food=Math.min(pantry(c)*unit,p.food+6*unit)
+      }else if(id===3){
+        if(c.wood<2)return {err:'material'};
+        if(p.mood>=100)return {err:'moodFull'};
+        c.wood-=2;p.mood=Math.min(100,p.mood+5)
+      }else{
+        const key=id%2?'stone':'wood',qty=[5,5,0,0,4,2][id];
+        cost=[60,90,0,0,0,0][id];
+        if(!Number.isFinite(gold)||gold<cost)return {err:'gold'};
+        if(c[key]+qty>999999)return {err:'materialCap'};
+        c[key]+=qty
+      }
+      c.visitRound=period+1
     }else if(op==='admit'){
       const p=c.people;
       if(!Number.isInteger(id)||id<1||id>p.waiting||id+p.count>housing(c))return {err:'housing'};
@@ -684,6 +800,23 @@ const Commander = (()=>{
       if(c.wood+pay.wood>999999||c.stone+pay.stone>999999)return {err:'materialCap'};
       c.wood+=pay.wood;c.stone+=pay.stone;
       for(const w of c.work)w.qty=0
+    }else if(op==='buySupply'||op==='sellSupply'){
+      if(!Number.isInteger(id)||id<0||id>=market.length)return {err:'invalid'};
+      if(!Number.isFinite(gold)||gold<0)return {err:'gold'};
+      if(c.ruins&1)return {err:'craftFire'};
+      const r=market[id];
+      if(op==='buySupply'){
+        if(gold<r.buy)return {err:'gold'};
+        if(c[r.key]+r.qty>999999)return {err:'materialCap'};
+        c[r.key]+=r.qty;cost=r.buy
+      }else{
+        if(c[r.key]<r.qty)return {err:'material'};
+        if(gold+r.sell>999999999)return {err:'goldFull'};
+        c[r.key]-=r.qty;bounty={gold:r.sell,dust:0}
+      }
+    }else if(op==='landscape'){
+      const err=planError(id);if(err)return {err};
+      c.plan=id.map(a=>a.slice())
     }else if(op==='build'){
       if(!Number.isInteger(id)||id<0||id>=buildings.length)return {err:'invalid'};
       const current=c.levels[id];
@@ -720,10 +853,11 @@ const Commander = (()=>{
       const grid=formation(cmd.grid,s.xp);
       if(grid.some((i,j)=>cmd.grid[j]!==i||i!==null&&away(s,i,now)&&s.guard.grid[j]!==i))return {err:'grid'};
       s.guard.grid=grid
-    }else if(op==='defend'){
-      const d=s.guard;
-      if(![1,2].includes(id)||cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i,now)))return {err:'raid'};
-      resolveRaid(s,now,id);d.next=(d.next||now)+round
+    }else if(op==='defend'||op==='sortie'||op==='frontline'){
+      const d=s.guard,live=op!=='defend';
+      if(op==='frontline'?(!validFront(id)||d.pending>=4):live?(!Number.isInteger(id)||id<0||id>=1048576):![1,2].includes(id))return {err:'raid'};
+      if(cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i,now)))return {err:'raid'};
+      resolveRaid(s,now,live?0:id,live?id:undefined);d.next=(d.next||now)+round
     }else if(op==='spoils'){
       const d=s.guard;
       if(!d.pending)return {err:'empty'};
@@ -789,6 +923,6 @@ const Commander = (()=>{
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {visitor,market,havenPlan,havenLayout,havenSizes,planError,patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

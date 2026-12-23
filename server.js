@@ -474,6 +474,8 @@ function onMsg(c,raw){
   if(!m||typeof m!=='object')return;
   const now=Date.now();if(now-c.last>1000){c.last=now;c.n=0}if(++c.n>400)return;c.rx=now;
   if(m.t==='presence'&&m.p&&typeof m.p==='object'){
+    // Private camp has no shared coordinates. Retain the socket and UID for return.
+    if(m.p.haven===true){c.p=null;return}
     const p=cleanPresence(m.p);if(!p.uid)return;
     if(c.uid!==p.uid){const o=byUid.get(p.uid);if(o&&o!==c&&!o.dead){if(now-(o.rx||0)<5000)return;kill(o)}if(c.uid&&byUid.get(c.uid)===c)byUid.delete(c.uid);c.uid=p.uid;byUid.set(p.uid,c)}
     if(!c.p||c.p.mp!==p.mp)c.mapSince=Date.now();if(!c.p){try{stSeen(p)}catch(e){}}c.p=p}

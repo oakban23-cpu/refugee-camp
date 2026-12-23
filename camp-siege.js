@@ -11,7 +11,7 @@ function siegeAssets(){
  }
  return siegeAssets.cache
 }
-function drawSiege(images,b,w,team,kind,p,still){
+function drawSiege(images,b,w,team,kind,p,still,live=false){
  const [field,sheet]=images,[wall,tower]=b.fort||[0,0],pi=Math.PI;
  const hit=p>.63,broken=hit&&!w.gate,gateX=48,gateY=181;
  const time=w.n*3+p*(w.boss?4.2:2.2);
@@ -150,6 +150,28 @@ function drawSiege(images,b,w,team,kind,p,still){
     burst(56,ys[i],ramp(.69,.96),'#ff7434',38)
    }
   }
+  if(w.lane!==undefined){
+   for(let i=0;i<3;i++){
+    const x=45+84*(w.n===1?ramp(0,.27):1)+15*arc(.22,.57);
+    sprite(2,x-8,ys[i]+15-(still?0:Math.abs(Math.sin(time*9))*2),34);
+    missile(x,ys[i],enemyX(i),ys[i]-15,ramp(.2,.5),22,'#fff2bb','arrow')
+   }
+   const lane=w.lane,selected=lane>=0,y=selected?ys[lane]:ys[1];
+   const dash=selected?arc(.39,.84):0,x=155+95*dash;
+   if(live){
+    g.save();g.translate(x,y-13);g.scale(1.28,1.28);
+    CHA={mv:dash,fx:1,cast:null,it:0};CHS={h:0,c:0};CHE=null;DC3=0;
+    cpShadow(0,15,16);
+    drawChar(0,0,me.cls,1,time*8,myLk('h'),time,myLk('b'),myLk('w'),myLk('a'),c2v(),dash*.23,me.eq);
+    g.restore();label('คุณ',x,y-50,'#9afaff',10)
+   }
+   if(selected){
+    g.save();g.globalAlpha=.65;line(115,y+10,310,y+10,'#8afaff',2);g.restore();
+    missile(x,y-18,enemyX(lane),y-20,ramp(.4,.55),9,'#5deaff','magic');
+    burst(enemyX(lane),y-24,ramp(.51,.81),'#51efff',57);
+    if(p>.5&&p<.84)label('+650',enemyX(lane),y-42,'#9ffaff',15)
+   }
+  }
   if(w.n>=4){
    const breach=w.strikes[1].damage>0;
    const x=450-107*advance-(breach?252:-67)*ramp(.42,.65);
@@ -176,7 +198,7 @@ function drawSiege(images,b,w,team,kind,p,still){
    }
   }
   if(hit&&w.heal)label('+'+w.heal,68,76,'#a0ffad');
-  if(!hit&&w.boss)$('gdHit').textContent=(w.n===10?'ลาวาถล่ม':'รากไม้พันธนาการ')+' · เน้นช่องกลาง'+(w.skill===2?' · โล่ 75%':w.skill===1?' · โจมตี +500':'');
+  if(!live&&!hit&&w.boss)$('gdHit').textContent=(w.n===10?'ลาวาถล่ม':'รากไม้พันธนาการ')+' · เน้นช่องกลาง'+(w.skill===2?' · โล่ 75%':w.skill===1?' · โจมตี +500':'');
   for(let i=0;i<3;i++){
    const st=w.strikes[i],x=75+134*i;
    g.fillStyle='#101222de';g.fillRect(x-60,278,120,34);
