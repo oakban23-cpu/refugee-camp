@@ -13,8 +13,9 @@ function patrolPanel(s,btn,local,msg,now){
   '<div class="huntField"><canvas width="960" height="540" aria-label="เส้นทางล่าหน้าประตูเมือง"></canvas><span></span></div>'+
   '<div role="status">'+(msg||'')+'</div>'+report+
   '<div>ทีม '+team.length+'/5　'+names(team)+'</div>'+
+  (team.length&&!running?'<div class="hcSquad">'+team.map(hqPortrait).join('')+'</div>':'')+
   (running?'<progress max="180000" value="'+Math.max(0,now-s.patrol)+'"></progress><div class="huntBag"></div><small>กลับเมืองหรือปิดเกมได้ ระบบจะนำของเข้าค่ายเมื่อจบรอบ</small>':
-   '<small>3 ระลอก · ไม้ 6 หิน 3 เศษดาว 1 และ EXP 18 ต่อคน · รับตามพื้นที่คลังที่เหลือ</small>'+
+   '<div class="huntLoot"><span>'+campEmblem(13)+'ไม้ 6</span><span>'+campEmblem(14)+'หิน 3</span><span>✦ เศษดาว 1</span></div><small>3 ระลอก · EXP 18 ต่อคน · รับตามพื้นที่คลังที่เหลือ</small>'+
    (defenders.length?'<small class="craftWarn">ระหว่างล่า ฮีโร่เหล่านี้จะไม่ช่วยป้องกันค่าย · '+names(defenders)+'</small>':'')+start)+
   '</div></div>'
 }

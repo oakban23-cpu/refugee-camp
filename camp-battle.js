@@ -27,7 +27,14 @@ function gateBattle(view,root,btn,msg){
   else if(el.dataset.fight)act(el.dataset.fight)
  };
  if(!R.b){
-  panel('<div class="craftHead"><strong>ศึกประตูใต้</strong>'+back+'</div><p>ต้าน 10 ระลอก · บอสระลอก 5 และ 10</p><p>เดินด้วยจอย แตะพื้น หรือใช้ WASD · แตะศัตรูเพื่อล็อกเป้า โจมตีปกติอัตโนมัติเมื่อถึงระยะ</p><small>ใช้ปุ่มสกิลหรือเลข 1–6 · Space หลบ · หยุดศัตรูก่อนถึงประตู</small><div class="craftLine"><button data-fight="practice">ซ้อมรบ</button><button class="gold" data-fight="live" '+(reason?'disabled':'')+'>ร่วมศึกจริง</button></div><small>'+(reason||'ศึกจริงมีผลต่ออาคารและรางวัลของรอบนี้')+'</small><small>ซ้อมได้ตลอด ไม่มีรางวัลหรือความเสียหาย</small>'+nav);
+  const count=present.units.filter(Boolean).length;
+  panel('<div class="craftHead"><strong>ศึกประตูใต้</strong>'+back+'</div>'+
+   '<div class="gateRoster">'+campEmblem(8)+'<div><strong>หยุดศัตรูก่อนถึงประตู</strong><small>10 ระลอก · บอสระลอก 5 และ 10</small></div></div>'+
+   '<div class="craftLine"><strong>พร้อมรบ '+count+' / 9 คน</strong>'+nav+'</div>'+
+   (count?'<div class="hcSquad">'+present.units.filter(Boolean).map(u=>hqPortrait(u.i)).join('')+'</div>':'')+
+   '<div class="gateChoices"><button data-fight="practice">ซ้อมรบ</button><button class="gold" data-fight="live" '+(reason?'disabled':'')+'>ร่วมศึกจริง</button></div>'+
+   '<small class="'+(reason?'craftWarn':'')+'">'+(reason||'ศึกจริงมีผลต่ออาคารและรางวัลของรอบนี้')+'</small><small>ซ้อมได้ตลอด ไม่มีรางวัลหรือความเสียหาย</small>'+
+   '<details><summary>วิธีต่อสู้</summary>เดินด้วยจอย แตะพื้น หรือใช้ WASD · แตะศัตรูเพื่อล็อกเป้า โจมตีปกติอัตโนมัติเมื่อถึงระยะ<br>ใช้ปุ่มสกิลหรือเลข 1–6 · Space หลบ</details>');
   return
  }
  if(R.done){
@@ -228,8 +235,8 @@ function freeBattle(root,R){
   R.field={hero,team,combo:{next:null,until:0,streak:0,ult:0},six:{},rings:[],ult:{t:0,v:0},wall:start[0],gate:start[1],enemies:[],effects:[],numbers:[],delayed:[],zones:[],fields:[],shots:[],phase:0,camera:{x:0,y:0}}
  }
  const F=R.field;F.keys=new Set();F.dx=F.dy=0;
- root.innerHTML='<canvas aria-label="สนามรบอิสระ"></canvas><div class="frontHud"><strong></strong><small></small><small></small></div><button class="frontExit" data-fight="'+(R.real?'back':'abort')+'">'+(R.real?'ถอนตัว':'พัก')+'</button><div class="hvStick"><i></i></div><div class="frontSkills"></div>';
- const q=s=>root.querySelector(s),cv=q('canvas'),ctx=cv.getContext('2d'),stick=q('.hvStick'),hud=q('strong'),skills=q('.frontSkills');
+ root.innerHTML='<canvas aria-label="สนามรบอิสระ"></canvas><div class="frontHud"><strong></strong><small></small><small></small><div class="frontMeters" aria-hidden="true"><i></i><i></i></div></div><button class="frontExit" data-fight="'+(R.real?'back':'abort')+'">'+(R.real?'ถอนตัว':'พัก')+'</button><div class="hvStick"><i></i></div><div class="frontSkills"></div>';
+ const q=s=>root.querySelector(s),cv=q('canvas'),ctx=cv.getContext('2d'),stick=q('.hvStick'),hud=q('strong'),skills=q('.frontSkills'),meters=q('.frontMeters');
  const slots=[0,1,2,3,4,5].filter(i=>i<2||i===2&&me.lv>=ULV||i===3&&me.lv>=SK3LV||i===4&&me.cls2||i===5&&s6Open());
  const abort=new AbortController(),signal=abort.signal;
  const cast=i=>{
@@ -283,6 +290,8 @@ function freeBattle(root,R){
    hud.textContent=(R.real?'ศึกจริง':'ซ้อม')+' '+(F.wave+1)+'/10 · '+Commander.waves[F.wave];
    hud.nextSibling.textContent='กำแพง '+F.wall+' · ประตู '+F.gate+' · '+Math.ceil(8-F.time)+' วิ';
    hud.nextSibling.nextSibling.textContent='HP '+Math.ceil(me.hp)+' / '+me.mh+'   MP '+Math.floor(me.mp)+' / '+me.mm;
+   meters.firstChild.style.setProperty('--fill',Math.max(0,Math.min(100,100*me.hp/(me.mh||1)))+'%');
+   meters.lastChild.style.setProperty('--fill',Math.max(0,Math.min(100,100*me.mp/(me.mm||1)))+'%');
    for(const b of skills.children){
     const i=+b.dataset.cast,cd=i<0?me.dgCd:me.sk[i],cost=i<0?null:fieldCost(i);
     b.disabled=cd>0||!!me.down;

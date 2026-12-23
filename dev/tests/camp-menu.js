@@ -40,7 +40,11 @@ const root=path.join(__dirname,'../..');
   await page.setViewportSize({width,height});
   const boxes=await page.locator('.hmBar>*').evaluateAll(xs=>xs.map(x=>x.getBoundingClientRect().toJSON()));
   assert.equal(boxes.length,3);assert.ok(boxes[0].right<=boxes[1].left&&boxes[1].right<=boxes[2].left&&boxes[2].right<=width);
-  await click('menu');await click('places');
+  await click('menu');
+  assert.equal(await page.locator('.hmGrid .campEmblem').count(),12);
+  assert.ok(await page.locator('.hmShade .craftCard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.ok(await page.locator('.hmGrid button').evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)));
+  await click('places');
   assert.equal(await page.locator('[data-go]').count(),10);
   await page.keyboard.press('Escape');
  }
@@ -54,7 +58,15 @@ const root=path.join(__dirname,'../..');
  await click('unhunt');await click('menu');await click('battle');
  await page.waitForSelector('.gateCard');await page.locator('[data-fight=back]').click();
  await click('menu');await page.locator('.hmGrid [data-id="9"]').click();
- await page.locator('.hmNav select').selectOption('2');
+ await page.evaluate(()=>Promise.all(['/camp-icons.webp','/camp-scenes.webp'].map(src=>{
+  const img=new Image();img.src=src;return img.decode()
+ })));
+ for(const tab of [0,6,1,3,4,5,7,8,9,2]){
+  await page.locator('.hmNav select').selectOption(String(tab));
+  await page.waitForFunction(t=>document.querySelector('#hq.campPage')?.dataset.page===String(t),tab);
+  assert.equal(await page.locator('header>.campEmblem').count(),1);
+  if(tab===6)assert.equal(await page.locator('canvas.campModel').count(),1)
+ }
  await page.waitForFunction(()=>document.querySelector('.hmNav select')?.value==='2');
  await page.locator('[data-action=walk]:visible').click();await page.waitForSelector('.hmBar');
  assert.deepEqual(errors,[]);

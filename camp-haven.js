@@ -18,6 +18,9 @@ function havenWalk(view,btn,msg){
  if(items.length)garden.src='/camp-garden.webp';
  root.innerHTML='<canvas aria-label="แผนที่ค่ายส่วนตัว"></canvas><div class="hvHead"></div><div class="hvTools"></div><div class="hvStick"><i></i></div><div class="hvNear"></div><div class="hvLoading">กำลังเปิดประตูมิติ…</div>';
  const q=k=>root.querySelector(k),canvas=q('canvas'),ctx=canvas.getContext('2d'),stick=q('.hvStick'),near=q('.hvNear'),loading=q('.hvLoading');
+ const nature=room?null:havenNature(items);
+ if(life)for(const v of life.people)v.delay=visit.delays?.[v.j]||0;
+ const visible=(x,y,r)=>Math.abs(x-cx)<w/(2*zoom)+r&&Math.abs(y-cy)<h/(2*zoom)+r;
  const guest=!room&&!(view.camp.visitRound>H.period)?C.visitor(visit.slot,H.period):-1;
  let person=null,personUntil=0,atGate=false,lifeTime=0;
  let menu=false;
@@ -25,8 +28,8 @@ function havenWalk(view,btn,msg){
   q('.hvTools').remove();q('.hvHead').remove();
   const goods=C.availableGoods(view,hqNow()),c=view.camp;
   const take=goods.wood||goods.stone?btn('collectCamp','เก็บผลผลิต',0,H.busy):'';
-  root.insertAdjacentHTML('beforeend','<div class="hmBar"><div><strong>ค่ายของฉัน · Lv. '+L[0]+'</strong><small>ไม้ '+c.wood+'　หิน '+c.stone+'</small></div>'+take+'<button data-hv="exit">กลับโลก</button></div>');
-  near.insertAdjacentHTML('beforebegin','<button class="hmOpen" data-hv="menu">☰　เมนูค่าย'+(guest>=0||view.guard.pending?'<em></em>':'')+'</button>');
+  root.insertAdjacentHTML('beforeend','<div class="hmBar"><div><strong>ค่ายของฉัน · Lv. '+L[0]+'</strong><small>'+campEmblem(13)+'<span class="hcAlt">ไม้ </span>'+c.wood+'　'+campEmblem(14)+'<span class="hcAlt">หิน </span>'+c.stone+'</small></div>'+take+'<button data-hv="exit">กลับโลก</button></div>');
+  near.insertAdjacentHTML('beforebegin','<button class="hmOpen" data-hv="menu">'+campEmblem(0)+'เมนูค่าย'+(guest>=0||view.guard.pending?'<em></em>':'')+'</button>');
   if(H.hunt){
    root.insertAdjacentHTML('beforeend',patrolPanel(view,btn,()=>'<button data-hv="unhunt">ปิด</button>',msg,hqNow()));
    watchPatrol(root,view)
@@ -171,7 +174,8 @@ function havenWalk(view,btn,msg){
  }
  const scenery=room?[]:plots.map(([x,y,s],i)=>({y,draw(){
   ctx.save();ctx.globalAlpha=L[i]?1:.43;
-  city.draw(ctx,i,L[0],x,y,L[i]?s:s*.74);ctx.restore()
+  city.draw(ctx,i,L[0],x,y,L[i]?s:s*.74);ctx.restore();
+  if(!campMotion.matches&&life.active(i)&&visible(x,y-s/2,s))nature.workshop(ctx,i,x,y,s,lifeTime)
  }}));
  if(!room)for(const item of items)if(item[2]!==4)scenery.push({y:item[1],draw:()=>gardenItem(ctx,garden,item)});
  function frame(ms){
@@ -197,14 +201,21 @@ function havenWalk(view,btn,msg){
   ctx.drawImage(terrain,0,0,1000,1000);
   for(const item of items)if(item[2]===4)gardenItem(ctx,garden,item);
   const still=campMotion.matches,clock=visit.talk?.time??(still?0:t);lifeTime=clock;
-  havenActors(ctx,life,clock,p,still,scenery);
-  havenAtmosphere(ctx,life,plots,clock,p);
+  const step=visit.talk?0:dt;
+  nature.flock(p,step,still);
+  if(!still)nature.water(ctx,clock,visible);
+  const walkers=life.neighbours(clock,p,step,still);
+  if(!visit.delays)visit.delays=[];
+  for(const v of life.people)visit.delays[v.j]=v.delay||0;
+  havenActors(ctx,life,clock,p,still,scenery,walkers);
+  const dusk=havenAtmosphere(ctx,life,plots,clock,p,nature.lamps,visible);
+  if(!still)nature.air(ctx,clock,dusk,visible);
   if(guest>=0)havenGuestSprite(ctx,guest,clock);
   atGate=guest>=0&&Math.hypot(p.x-495,p.y-828)<58;
   let closest=null,radius=72;
-  for(const actor of life.people){
-   const a=life.position(actor,clock),d=Math.hypot(p.x-a.x,p.y-a.y);
-   if(d>=29&&d<radius){radius=d;closest=a}
+  for(const a of walkers){
+   const d=Math.hypot(p.x-a.x,p.y-a.y);
+   if(d<radius){radius=d;closest=a}
   }
   if(closest){person=closest;personUntil=ms+1800}
   else if(ms>personUntil||person&&Math.hypot(p.x-person.x,p.y-person.y)>88)person=null;
@@ -244,7 +255,7 @@ function havenWalk(view,btn,msg){
  requestAnimationFrame(frame)
 }
 
-exports.source=()=>require('./camp-garden').source()+require('./camp-menu').source()+require('./camp-rooms').source()+require('./camp-life').source()+require('./camp-visitors').source()+require('./camp-battle').source()+[inHaven,havenWalk].map(f=>f.toString()).join('\n')+'\n';
+exports.source=()=>require('./camp-nature').source()+require('./camp-garden').source()+require('./camp-menu').source()+require('./camp-rooms').source()+require('./camp-life').source()+require('./camp-visitors').source()+require('./camp-battle').source()+[inHaven,havenWalk].map(f=>f.toString()).join('\n')+'\n';
 exports.css=require('./camp-menu').css+require('./camp-garden').css+require('./camp-battle').css+`<style>
 #ov #hq #town.haven{display:block;touch-action:pan-y;user-select:none;background:#162b2b}
 #ov #hq #town.haven canvas{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;background:transparent;touch-action:none}
