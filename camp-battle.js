@@ -303,7 +303,6 @@ function freeBattle(root,R){
 }
 exports.source=()=>[gateBattle,withFront,frontNearest,frontStep,frontPaint,freeBattle].map(f=>f.toString()).join('\n')+'\n';
 exports.css=`<style>
-#town.haven .hvBattle{position:absolute;right:10px;top:calc(81px + env(safe-area-inset-top));background:#59202b!important;color:#ffdf90;font-size:12px!important}
 .frontHud,.frontExit,.frontSkills{position:absolute;z-index:2}
 .frontHud{left:9px;top:9px;border:1px solid #ad884b;background:#101827e8;border-radius:12px;padding:7px 12px;color:#ffde98;pointer-events:none}
 .frontExit{right:10px;top:9px}

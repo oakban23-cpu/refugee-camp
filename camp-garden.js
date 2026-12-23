@@ -154,7 +154,6 @@ exports.css=`<style>
 #ov #hq #town.haven.garden canvas{position:relative;z-index:1;width:min(100cqw,100cqh)!important;height:min(100cqw,100cqh)!important;box-shadow:0 0 28px #0007}
 #town .gdStatus{font-size:13px;padding:5px;color:#ffdf99;text-align:center}
 #town .gdKit{max-width:660px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-#ov #hq #town .hvTools [data-hv=edit]{position:absolute;right:0;top:48px;background:#234738!important}
 @media(max-height:500px) and (min-width:600px){
  #ov #hq #town.haven.garden{display:grid;grid-template-columns:1fr 200px;grid-template-rows:auto 1fr auto}
  #town .gdMap{grid-column:1;grid-row:1/4;height:100%}

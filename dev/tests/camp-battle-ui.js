@@ -37,7 +37,7 @@ const root=path.join(__dirname,'../..');
  const read=()=>page.evaluate(()=>readCamp());
  await visit(10);
  const click=op=>page.locator('[data-fight="'+op+'"]').click();
- await page.locator('[data-hv=battle]').click();
+ await page.locator('[data-hv=menu]').click();await page.locator('[data-hv=battle]').click();
  await click('practice');
  const ready=()=>page.waitForFunction(()=>readCamp().p.raid?.field?.spawned);
  await ready();
@@ -55,7 +55,7 @@ const root=path.join(__dirname,'../..');
  for(const cls of ['mage','archer','assn','sup']){
   await page.evaluate(c=>chooseClass(c),cls);
   const original=await page.evaluate(()=>world());
-  await page.locator('[data-hv=battle]').click();await click('practice');await ready();
+  await page.locator('[data-hv=menu]').click();await page.locator('[data-hv=battle]').click();await click('practice');await ready();
   await page.waitForFunction(()=>readCamp().p.raid.field.enemies.some(m=>m.x<474));
   await page.keyboard.press('1');
   assert.ok((await field()).hero.mp<original[2],cls);
@@ -65,7 +65,7 @@ const root=path.join(__dirname,'../..');
  }
  await page.evaluate(()=>chooseClass('melee'));
  console.log('PASS 5 classes and private world state');
- await page.locator('[data-hv=battle]').click();await click('live');
+ await page.locator('[data-hv=menu]').click();await page.locator('[data-hv=battle]').click();await click('live');
  await ready();
  await page.keyboard.down('d');await page.waitForTimeout(900);await page.keyboard.up('d');
  for(let i=0;i<320;i++){

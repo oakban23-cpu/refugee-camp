@@ -16,12 +16,28 @@ function havenWalk(view,btn,msg){
  const life=room?null:havenLife(view,plots,open,route);
  const items=view.camp.plan?.slice(10)||[],garden=new Image();
  if(items.length)garden.src='/camp-garden.webp';
- root.innerHTML='<canvas aria-label="แผนที่ค่ายส่วนตัว"></canvas><div class="hvHead"><strong>ค่ายของฉัน</strong><span>'+C.eras[C.eraAt(L[0])]+' · Lv. '+L[0]+'</span></div><div class="hvTools"><button data-hv="edit">จัดค่าย</button><button data-hv="plan">แผนที่</button><button data-hv="exit">กลับโลก</button></div><div class="hvStick"><i></i></div><div class="hvNear"></div><div class="hvLoading">กำลังเปิดประตูมิติ…</div>';
+ root.innerHTML='<canvas aria-label="แผนที่ค่ายส่วนตัว"></canvas><div class="hvHead"></div><div class="hvTools"></div><div class="hvStick"><i></i></div><div class="hvNear"></div><div class="hvLoading">กำลังเปิดประตูมิติ…</div>';
  const q=k=>root.querySelector(k),canvas=q('canvas'),ctx=canvas.getContext('2d'),stick=q('.hvStick'),near=q('.hvNear'),loading=q('.hvLoading');
  const guest=!room&&!(view.camp.visitRound>H.period)?C.visitor(visit.slot,H.period):-1;
  let person=null,personUntil=0,atGate=false,lifeTime=0;
- if(guest>=0)root.insertAdjacentHTML('beforeend','<button class="hvGuest" data-hv="find">⚑ '+havenGuests[guest]+' · ประตูใต้</button>');
- if(!room)root.insertAdjacentHTML('beforeend','<button class="hvBattle" data-hv="battle">⚔ ป้องกันค่าย</button>');
+ let menu=false;
+ if(!room){
+  q('.hvTools').remove();q('.hvHead').remove();
+  const goods=C.availableGoods(view,hqNow()),c=view.camp;
+  const take=goods.wood||goods.stone?btn('collectCamp','เก็บผลผลิต',0,H.busy):'';
+  root.insertAdjacentHTML('beforeend','<div class="hmBar"><div><strong>ค่ายของฉัน · Lv. '+L[0]+'</strong><small>ไม้ '+c.wood+'　หิน '+c.stone+'</small></div>'+take+'<button data-hv="exit">กลับโลก</button></div>');
+  near.insertAdjacentHTML('beforebegin','<button class="hmOpen" data-hv="menu">☰　เมนูค่าย'+(guest>=0||view.guard.pending?'<em></em>':'')+'</button>');
+  if(H.hunt){
+   root.insertAdjacentHTML('beforeend',patrolPanel(view,btn,()=>'<button data-hv="unhunt">ปิด</button>',msg,hqNow()));
+   watchPatrol(root,view)
+  }else if(msg&&!visit.talk){
+   const toast=document.createElement('div');toast.className='hmToast';toast.setAttribute('role','status');toast.textContent=msg;root.append(toast);setTimeout(()=>toast.remove(),2800)
+  }
+ }
+ function closeMenu(){menu=false;q('.hmShade')?.remove();q('.hmOpen')?.focus({preventScroll:true})}
+ function go(i){
+  clear();const [x,y]=plots[i];path=route(p.x,p.y,x,y+27)
+ }
  if(visit.talk)root.insertAdjacentHTML('beforeend',havenDialogue(view.camp,visit.talk,btn,msg));
  const keys=new Set(),abort=new AbortController(),signal=abort.signal;
  let dx=0,dy=0,path=[],pointer=null,ready=false,prev=0,start=0,zoom=1,cx=0,cy=0,w=0,h=0,nearId=-2;
@@ -51,6 +67,8 @@ function havenWalk(view,btn,msg){
   if(p.panel)root.insertAdjacentHTML('beforeend',roomPanel(view,p.id,btn,msg))
  }
  function back(){
+  if(menu){closeMenu();return}
+  if(H.hunt){H.hunt=false;hqView();return}
   if(visit.talk){visit.talk=null;hqView();return}
   if(!room)return $('ovx').click();
   if(p.panel)p.panel=false;else visit.room=null;
@@ -73,12 +91,23 @@ function havenWalk(view,btn,msg){
    path=Math.abs(x-250)<110&&y>=85&&y<202?[[250,221]]:route(p.x,p.y,x,y);
    return
   }
-  if(guest>=0&&Math.hypot(x-495,y-803)<32){q('.hvGuest').click();return}
+  if(guest>=0&&Math.hypot(x-495,y-803)<32){if(atGate)near.querySelector('[data-hv=find]')?.click();else path=route(p.x,p.y,495,795);return}
   const plot=plots.find(([a,b,s])=>Math.abs(a-x)<s*.4&&y>b-s&&y<b);
   path=route(p.x,p.y,plot?plot[0]:x,plot?plot[1]+27:y)
  };
  root.onclick=e=>{
   const op=e.target.closest('button')?.dataset.hv;
+  if(op==='menu'){clear();menu=true;havenMenu(view,btn,guest,root);return}
+  if(op==='cancelMenu'||e.target.classList.contains('hmShade')){closeMenu();return}
+  if(op==='actions'||op==='places'){
+   q('.hmPlaces').hidden=op!=='places';q('.hmActions').hidden=op==='places';
+   for(const b of root.querySelectorAll('.hmTabs button'))b.setAttribute('aria-pressed',String(b.dataset.hv===op));
+   return
+  }
+  const dest=e.target.closest('[data-go]');
+  if(dest){closeMenu();go(+dest.dataset.go);return}
+  if(op==='hunt'||op==='unhunt'){H.hunt=op==='hunt';hqView();return}
+  if(op==='find'&&menu)closeMenu();
   if(op==='battle'&&!H.busy){visit.raid={};hqView();return}
   if(op==='dismiss'){back();return}
   if(op==='find'&&guest>=0&&!atGate){clear();path=route(p.x,p.y,495,795);return}
@@ -101,7 +130,7 @@ function havenWalk(view,btn,msg){
   e.preventDefault();e.stopImmediatePropagation();
   if(e.type==='keyup'){keys.delete(e.code);return}
   if(e.code==='Escape'){if(!e.repeat)back();return}
-  if(room?.panel||visit.talk)return;
+  if(menu||H.hunt||room?.panel||visit.talk)return;
   else if(e.code==='KeyE'){if(!e.repeat)(near.querySelector('button:not([data-hv=talk])')||near.querySelector('button'))?.click()}
   else{keys.add(e.code);path=[]}
  };
@@ -150,7 +179,7 @@ function havenWalk(view,btn,msg){
   requestAnimationFrame(frame);if(!ready||document.hidden||ms-prev<15)return;
   const dt=Math.min(.05,(ms-prev)/1000);prev=ms;
   const t=ms/1000,u=p.arrived||campMotion.matches?1:clamp((ms-start)/1350,0,1);
-  if(u===1){p.arrived=true;if(!room?.panel&&!visit.talk)move(dt)}
+  if(u===1){p.arrived=true;if(!menu&&!H.hunt&&!room?.panel&&!visit.talk)move(dt)}
   w=canvas.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
   const dpr=Math.min(devicePixelRatio,1.75);
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
@@ -162,7 +191,7 @@ function havenWalk(view,btn,msg){
    if(desk!==nearId){nearId=desk;near.innerHTML=desk&&!p.panel?'<button data-hv="desk">คุยกับเจ้าหน้าที่</button>':''}
    return
   }
-  zoom=Math.max(w/990,h/990,Math.min(w/365,h/325,1.95));
+  zoom=Math.max(w/990,h/990,Math.min(w/430,h/390,1.66));
   cx=clamp(p.x,w/2/zoom,1000-w/2/zoom);cy=clamp(p.y,h/2/zoom,1000-h/2/zoom);
   ctx.setTransform(dpr*zoom,0,0,dpr*zoom,(w/2-cx*zoom)*dpr,(h/2-cy*zoom)*dpr);
   ctx.drawImage(terrain,0,0,1000,1000);
@@ -183,10 +212,12 @@ function havenWalk(view,btn,msg){
   for(const [i,[x,base]] of plots.entries()){
    const dist=Math.hypot(x-p.x,base-12-p.y);
    if(dist<min){min=dist;close=i}
+   if(dist>165&&L[i]&&!(view.camp.ruins&(1<<i)))continue;
    const y=base-(L[i]&&i!==6?56:0);
    const label=C.buildings[i]+(L[i]?' '+L[i]:' ＋');
    ctx.font='bold 12px system-ui';ctx.textAlign='center';
    const width=ctx.measureText(label).width+15;
+   if(Math.abs(x-cx)+width/2>w/zoom/2-5||y<cy-h/zoom/2+76/zoom||y>cy+h/zoom/2-25/zoom)continue;
    ctx.fillStyle='#101e24e8';ctx.strokeStyle='#e3bd72';ctx.beginPath();ctx.roundRect(x-width/2,y-8,width,20,6);ctx.fill();ctx.stroke();
    ctx.fillStyle='#fff2c8';ctx.fillText(label,x,y+6)
   }
@@ -197,7 +228,7 @@ function havenWalk(view,btn,msg){
    near.innerHTML=(atGate?'<button data-hv="find">ดูเหตุการณ์</button>':'')+site
   }
   const talk=near.querySelector('[data-hv=talk]');
-  if(person&&!talk)near.insertAdjacentHTML('afterbegin','<button data-hv="talk">คุยกับชาวบ้าน</button>');
+  if(person&&!talk&&!atGate)near.insertAdjacentHTML('afterbegin','<button data-hv="talk">คุยกับชาวบ้าน</button>');
   else if(!person&&talk)talk.remove();
   if(path.length){const [x,y]=path.at(-1);ctx.strokeStyle='#ffffbf';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,11,5,0,0,7);ctx.stroke()}
   const lift=u<.35?u*u*1100:Math.pow((1-u)/.65,2)*135;
@@ -213,8 +244,8 @@ function havenWalk(view,btn,msg){
  requestAnimationFrame(frame)
 }
 
-exports.source=()=>require('./camp-garden').source()+require('./camp-rooms').source()+require('./camp-life').source()+require('./camp-visitors').source()+require('./camp-battle').source()+[inHaven,havenWalk].map(f=>f.toString()).join('\n')+'\n';
-exports.css=require('./camp-garden').css+require('./camp-battle').css+`<style>
+exports.source=()=>require('./camp-garden').source()+require('./camp-menu').source()+require('./camp-rooms').source()+require('./camp-life').source()+require('./camp-visitors').source()+require('./camp-battle').source()+[inHaven,havenWalk].map(f=>f.toString()).join('\n')+'\n';
+exports.css=require('./camp-menu').css+require('./camp-garden').css+require('./camp-battle').css+`<style>
 #ov #hq #town.haven{display:block;touch-action:pan-y;user-select:none;background:#162b2b}
 #ov #hq #town.haven canvas{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;background:transparent;touch-action:none}
 #town.haven .hvHead,#town.haven .hvTools,#town.haven .hvStick,#town.haven .hvNear{position:absolute}
@@ -224,7 +255,6 @@ exports.css=require('./camp-garden').css+require('./camp-battle').css+`<style>
 #ov #hq #town.haven button{width:auto!important;padding:9px 13px!important;border-color:#d8af6a!important}
 #town.haven .hvStick{left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:108px;height:108px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#1124326b,#101c32a8);border:2px solid #ffe8b2b8;box-shadow:inset 0 0 0 7px #171d2790;touch-action:none}
 .hvStick i{width:43px;height:43px;background:radial-gradient(circle at 40% 30%,#fff7ba,#c68d39 70%);border:2px solid #ffe5a9;box-shadow:0 3px 8px #19141988;border-radius:50%}
-#town.haven .hvGuest{position:absolute;left:10px;top:calc(81px + env(safe-area-inset-top));font-size:12px!important;color:#ffdf90;background:#182231ed}
 #town.haven .hvNear{display:grid;gap:5px;right:16px;bottom:max(40px,env(safe-area-inset-bottom))}
 #town.haven .hvLoading:not([hidden]){position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#142634;gap:10px}
 body #app #stage #ov:not([hidden]):has(#town.haven)~#ovx{display:none!important}

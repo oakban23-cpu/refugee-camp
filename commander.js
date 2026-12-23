@@ -704,6 +704,10 @@ function havenLayout(levels,plan){
     return ((seed^(seed>>>16))>>>0)%3
   }
   const market=[{key:'wood',name:'ไม้',qty:5,buy:100,sell:40},{key:'stone',name:'หิน',qty:5,buy:150,sell:60}];
+  function availableGoods(s,now){
+    const c=s.camp,v=villageInfo(c),w=workStatus(s,now);
+    return {wood:c.reserve*2+v.wood+w.wood,stone:c.reserve+v.stone+w.stone}
+  }
   function apply(state,cmd,gold,now,random=Math.random){
     const s=clean(state),{id,op,seq,period}=cmd;
     let cost=0,loot=null,bounty=null;
@@ -794,6 +798,13 @@ function havenLayout(levels,plan){
         }
         w.hero=id;w.at=now
       }
+    }else if(op==='collectCamp'){
+      const {wood,stone}=availableGoods(s,now),v=villageInfo(c);
+      if(!wood&&!stone)return {err:'emptyFarm'};
+      if(c.wood+wood>999999||c.stone+stone>999999)return {err:'materialCap'};
+      c.wood+=wood;c.stone+=stone;c.reserve=0;
+      c.people.wood-=v.wood*unit;c.people.stone-=v.stone*unit;
+      for(const w of c.work)w.qty=0
     }else if(op==='collectWork'){
       const pay=workStatus(s,now);
       if(!pay.wood&&!pay.stone)return {err:'emptyFarm'};
@@ -923,6 +934,6 @@ function havenLayout(levels,plan){
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {visitor,market,havenPlan,havenLayout,havenSizes,planError,patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {availableGoods,visitor,market,havenPlan,havenLayout,havenSizes,planError,patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

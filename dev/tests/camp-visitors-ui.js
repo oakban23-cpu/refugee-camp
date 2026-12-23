@@ -45,8 +45,7 @@ const root=path.join(__dirname,'../..');
  await page.keyboard.press('Escape');
  for(const k of [0,1,2]){
   await page.evaluate(k=>selectEvent(k),k);
-  await page.waitForSelector('.hvGuest');await pause();
-  if(!k)await page.locator('.hvGuest').click();
+  if(!k){await page.locator('[data-hv=menu]').click();await page.locator('.hmEvent').click()}
   await page.waitForSelector('.hvNear [data-hv=find]',{timeout:35000});
   await pause();
   await page.locator('.hvNear [data-hv=find]').click();
@@ -55,7 +54,7 @@ const root=path.join(__dirname,'../..');
   await pause();
   await page.locator('[data-action=encounter]').first().click();
   await page.waitForSelector('.craftCard [role=status]:not(:empty)');
-  await page.waitForSelector('.hvGuest',{state:'detached'});
+  await page.waitForFunction(()=>!document.querySelector('[data-action=encounter]'));
   await pause();
   assert.ok(await page.evaluate(()=>JSON.parse(lastSave).camp.visitRound));
   await page.locator('[data-hv=dismiss]').click()
