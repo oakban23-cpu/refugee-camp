@@ -4,7 +4,7 @@ const root=path.join(__dirname,'../..');
 (async()=>{
  const html=require('../../page').pageBytes(path.join(root,'public/index.html')).toString().replace("function hqView(msg=''){",`
  window.openDemo=(lv=10)=>{
-   Object.assign(me,{cls:'melee',gold:42700,hq:Commander.clean({xp:{0:500,1:650,2:500},guard:{grid:[0,1,2]},camp:{levels:lv===1?undefined:[lv,3,3,3,3,3,2,3,3,3],wood:154,stone:97,reserve:6,farmAt:Date.now(),people:{count:9,food:40,mood:85,at:Date.now()}}})});
+   Object.assign(me,{cls:'melee',gold:42700,hq:Commander.clean({xp:{0:500,1:650,2:500,3:500},guard:{grid:[0,1,2]},camp:{work:[{hero:3}],levels:lv===1?undefined:[lv,3,3,3,3,3,2,3,3,3],wood:154,stone:97,reserve:6,farmAt:Date.now(),people:{count:9,food:40,mood:85,at:Date.now()}}})});
    Object.assign(HeroCamp,{tab:0,town:true,site:0,film:null,townCam:null});
    document.querySelector('#ttl').style.display='none';document.querySelector('#tabblk')?.style.setProperty('display','none','important');document.querySelector('#ovx').hidden=false;me.x=123;me.y=321;me.slot='test'+lv;me.eq={};me.lv=35;recalc();me.sk=[0,0,0,0,0,0];me.down=0;
    const running=run;run=true;try{$('hqOpen').onclick()}finally{run=running}
@@ -43,6 +43,11 @@ const root=path.join(__dirname,'../..');
  await ready();
  const field=()=>page.evaluate(()=>readCamp().p.raid.field);
  const start=await field();
+ assert.equal(start.team.filter(a=>a.worker&&a.i===3).length,1);
+ assert.ok(start.evac.length>0);
+ assert.equal(start.map.plots[6][1],768);
+ assert.equal(start.alarm,0);
+ assert.doesNotMatch(await page.locator('.frontHud').innerText(),/NaN/);
  await page.keyboard.down('d');await page.waitForTimeout(540);await page.keyboard.up('d');
  assert.ok((await field()).hero.x>start.hero.x);
  await page.locator('[data-cast="0"]').click();
@@ -75,7 +80,10 @@ const root=path.join(__dirname,'../..');
  }
  await page.waitForSelector('.gateCard [data-fight=retry]');
  console.log(await page.locator('.gateCard').innerText());
- const saved=await page.evaluate(()=>JSON.parse(lastSave).guard);
+ const {guard:saved,camp}=await page.evaluate(()=>JSON.parse(lastSave));
+ assert.equal(camp.work[0].hero,3);
+ assert.equal(saved.logs[0].hit||0,camp.ruins);
+ if(camp.ruins)assert.match(await page.locator('.gateCard').innerText(),/ซ่อมค่าย/);
  assert.ok(saved.logs[0].front.some(Boolean));assert.equal(saved.pending,1);
  await click('retry');assert.ok(await page.locator('[data-fight=live]').isDisabled());
  await click('back');assert.equal((await read()).p.y,524);

@@ -31,7 +31,7 @@ async function page(file,encoding){
   assert.equal(html.split(token).length,2,token);
  const source=html.split('<script>').find(s=>s.includes('function hqReplay(')).split('</script>')[0];
  new vm.Script(source);
- return source.slice(source.indexOf('function campBossDrills('),source.indexOf('function menuToggle('))
+ return require("../../camp-menu").source()+source.slice(source.indexOf('function campBossDrills('),source.indexOf('function menuToggle('))
 }
 
 // Exercise the actual view, click handlers and replay clock without a browser.

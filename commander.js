@@ -81,10 +81,10 @@ const Commander = (()=>{
     ['รอยแยกต้องห้าม','shd',720,4400,4600,3100,26,'s2',4]
   ].map(([name,art,min,target,gold,xp,dust,item,count])=>({name,art,min,target,gold,xp,dust,item,count}));
   const slots=['อาวุธ','เกราะ','หมวก','รองเท้า','แหวน','สร้อย'];
-  const gear=Array.from({length:18},(_,i)=>{
+  const gear=Array.from({length:24},(_,i)=>{
     const tier=Math.floor(i/6),slot=i%6;
     const [hp,atk,def]=[[0,17,0],[120,0,12],[80,0,10],[60,6,5],[0,10,4],[100,9,0]][slot].map(x=>x*(tier+1));
-    return {tier,slot,hp,atk,def,name:slots[slot]+['ผู้บุกเบิก','อัศวิน','ดารา'][tier]}
+    return {tier,slot,hp,atk,def,name:slots[slot]+['ผู้บุกเบิก','อัศวิน','ดารา','ผู้พิทักษ์ตำนาน'][tier]}
   });
   const starCost=[0,2,6,12,24,48];
   const routeOK=k=>Number.isInteger(k)&&k>=0&&k<routes.length;
@@ -376,14 +376,35 @@ function havenLayout(levels,plan){
     return {gate,fires,gateLoss:gate?200:0,wallLoss:fires.length*80,
       wood:(gate?4:0)+fires.length*2,stone:(gate?2:0)+fires.length}
   }
-  function breach(c,b,r){
+  // Rank the intact sites on each approach using the saved layout, not a client building id.
+  function siegeSites(c){
+    const plots=c.plan||havenPlots,used=new Set();
+    const sites=buildings.map((_,i)=>i).filter(i=>i!==6&&c.levels[i]&&!(c.ruins&(1<<i)));
+    return [245,495,745].map(x=>{
+      const cost=i=>Math.hypot(plots[i][0]-x,plots[i][1]-740)+(used.has(i)?1200:0);
+      const site=sites.slice().sort((a,b)=>cost(a)-cost(b))[0];
+      if(site===undefined)return -1;
+      used.add(site);return site
+    })
+  }
+  const relicChance=.10;
+  function breach(c,b,r,impact){
     const last=r.steps[r.steps.length-1];
     const lane=last.strikes.reduce((best,hit,i,all)=>hit.damage>all[best].damage?i:best,0);
     // The hardest-hit approach determines which buildings are exposed first.
     const paths=[[2,1,5],[7,0,9],[3,4,8]];
     const targets=paths[lane].concat(paths[(lane+1)%3],paths[(lane+2)%3]);
     const before=c.ruins;
-    c.ruins|=gateBit;
+    if(!r.win)c.ruins|=gateBit;
+    if(impact!==undefined){
+      const sites=siegeSites(c);
+      for(const j of [lane,(lane+1)%3,(lane+2)%3]){
+        if((impact&(1<<j))&&sites[j]>=0&&damageSites(c.ruins).length<3)c.ruins|=1<<sites[j]
+      }
+      if(!r.win&&!impact&&sites[lane]>=0&&damageSites(c.ruins).length<3)c.ruins|=1<<sites[lane];
+      b.hit=c.ruins&~before;
+      return
+    }
     if(damageSites(before).length<3){
       const i=targets.find(i=>c.levels[i]&&!(before&(1<<i)));
       if(i!==undefined)c.ruins|=1<<i;
@@ -408,6 +429,7 @@ function havenLayout(levels,plan){
       ...([1,skillVersion].includes(b.bossSkills)?{bossSkills:b.bossSkills}:{}),
       ...(b.week?{week:amt(b.week,Number.MAX_SAFE_INTEGER),prize:amt(b.prize,30)}:{}),
       ...(b.ruins&&!b.week?{ruins:damageMask(b.ruins)}:{}),
+      ...(validFront(b.front)&&gearOK(b.relic)&&b.relic>=18?{relic:b.relic}:{}),
       ...(b.hit!==undefined&&!b.week?{hit:damageMask(b.hit)}:{}),
       units:nine(j=>{
         const u=b.units[j];
@@ -477,11 +499,15 @@ function havenLayout(levels,plan){
     const win=gate>0,cleared=steps.length-(win?0:1);
     return {steps,win,cleared,wallMax,score:score+gate+wall,gold:total?cleared*30+(win?200:0):0,dust:total?Math.floor(cleared/3)+(win?3:0):0}
   }
-  function resolveRaid(s,at,help,sortie){
+  function resolveRaid(s,at,help,sortie,impact,random){
     const d=s.guard,b=muster(s,at,help);
     if(validFront(sortie))b.front=sortie.slice();else if(sortie!==undefined)b.sortie=sortie;
     const r=siege(b);
-    if(!r.win)breach(s.camp,b,r);
+    if(!r.win||impact)breach(s.camp,b,r,impact);
+    if(b.front&&r.win&&random&&random()<relicChance){
+      const id=18+Math.floor(random()*slots.length);
+      if(gearOK(id)&&s.stock[id]<999999){s.stock[id]++;b.relic=id}
+    }
     d.logs.unshift(b);d.logs.length=Math.min(4,d.logs.length);
     if(d.pending<4&&(r.gold||r.dust)){
       d.gold+=r.gold;d.dust+=r.dust;d.pending++
@@ -868,7 +894,9 @@ function havenLayout(levels,plan){
       const d=s.guard,live=op!=='defend';
       if(op==='frontline'?(!validFront(id)||d.pending>=4):live?(!Number.isInteger(id)||id<0||id>=1048576):![1,2].includes(id))return {err:'raid'};
       if(cmd.expected!==d.next||now<d.next-notifyLead||!d.grid.some(i=>i!==null&&!away(s,i,now)))return {err:'raid'};
-      resolveRaid(s,now,live?0:id,live?id:undefined);d.next=(d.next||now)+round
+      const impact=op==='frontline'?cmd.impact:undefined;
+      if(impact!==undefined&&(!Number.isInteger(impact)||impact<0||impact>7))return {err:'raid'};
+      resolveRaid(s,now,live?0:id,live?id:undefined,impact,random);d.next=(d.next||now)+round
     }else if(op==='spoils'){
       const d=s.guard;
       if(!d.pending)return {err:'empty'};
@@ -934,6 +962,6 @@ function havenLayout(levels,plan){
     s.seq++;
     return {state:s,cost,loot,bounty,challenge}
   }
-  return {availableGoods,visitor,market,havenPlan,havenLayout,havenSizes,planError,patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
+  return {siegeSites,relicChance,availableGoods,visitor,market,havenPlan,havenLayout,havenSizes,planError,patrolPhase,patrolDuration,workshops,recipes,craftCheck,damageInfo,villageInfo,rescueCount,eras,eraAt,buildingCap,cityStorage,workplaces,workStatus,workCap,duty,output,temple,templeDay,templeOverflow,comboGuide,combosEnabled,tripCombos,bossCombos,signature,tripSkills,bossSkills,forecast,raidPercent,buildings,capacity,price,supplies,giantAt,weekPrize,monday,week,hour,waves,notifyLead,preferred,away,muster,siege,settle,routes,chance,slots,gear,starCost,credit,playerNeed,heroes,jobs,ranks,round,duration,clean,offers,stats,level,apply}
 })();
 if(typeof module!=='undefined')module.exports=Commander;

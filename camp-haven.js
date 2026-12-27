@@ -174,7 +174,8 @@ function havenWalk(view,btn,msg){
  }
  const scenery=room?[]:plots.map(([x,y,s],i)=>({y,draw(){
   ctx.save();ctx.globalAlpha=L[i]?1:.43;
-  city.draw(ctx,i,L[0],x,y,L[i]?s:s*.74);ctx.restore();
+  if(i!==6||!(view.camp.ruins&64))city.draw(ctx,i,L[0],x,y,L[i]?s:s*.74);ctx.restore();
+  if(view.camp.ruins&(1<<i))ruinFx(ctx,x,y-7,lifeTime+i,i===6,1.35);
   if(!campMotion.matches&&life.active(i)&&visible(x,y-s/2,s))nature.workshop(ctx,i,x,y,s,lifeTime)
  }}));
  if(!room)for(const item of items)if(item[2]!==4)scenery.push({y:item[1],draw:()=>gardenItem(ctx,garden,item)});
