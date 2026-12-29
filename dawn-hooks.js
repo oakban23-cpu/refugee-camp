@@ -8,6 +8,8 @@ module.exports=function composeDawn(page,apply){
  if(start<0||end<start)return page;
  const original=page.slice(start,end);
  const scene=fs.readFileSync(path.join(__dirname,'dawn-scene.js'),'utf8')
+  .replace('/* dawn-finale */',()=>fs.readFileSync(path.join(__dirname,'dawn-finale.js'),'utf8'))
+  .replace('/* dawn-clash */',()=>fs.readFileSync(path.join(__dirname,'dawn-clash.js'),'utf8'))
   .replace('/* dawn-sound */',()=>fs.readFileSync(path.join(__dirname,'dawn-sound.js'),'utf8'))
   .replace('/* dawn-vfx */',()=>fs.readFileSync(path.join(__dirname,'dawn-vfx.js'),'utf8'))
   .replace('/* dawn-world */',()=>fs.readFileSync(path.join(__dirname,'dawn-world.js'),'utf8'))
@@ -19,12 +21,16 @@ module.exports=function composeDawn(page,apply){
   ['DN.push({x:(px||DX())','if(dawn.on())dawn.hit(real,big);else DN.push({x:(px||DX())'],
   ['P.cast=1;P.tip=0;k.go();','P.cast=1;P.tip=0;dawn.cast(i);k.go();'],
   ['function fxDraw(f,dt){f.t+=dt;', 'function fxDraw(f,dt){f.t+=dt;if(dawn.replace(f))return f.t<f.d;'],
+  ["P.ph='end';P.endT=0;FX.length=0;","P.ph='end';P.endT=0;FX.length=0;HITQ.length=0;P.stun=0;P.wingX=1;"],
+  ["if(P.stun<=0){P.aT-=dt","if(P.ph==='fight'&&P.stun<=0){P.aT-=dt"],
   ['function demonAtk(){const k=R();','function demonAtk(){const k=R();dawn.attack(k);'],
   ['try{proSfx(i)}','try{if(dawn.fallback())proSfx(i)}'],
   ['try{proImpact(sc)}','try{if(dawn.fallback())proImpact(sc)}'],
   ["try{sfx('boss')}","try{if(dawn.fallback())sfx('boss');else dawn.event('battle')}"],
   ["try{sfx('lvl')}","try{if(dawn.fallback())sfx('lvl');else dawn.event('end')}"],
-  ['last=now;P.t+=dt;','last=now;if(dawn.loading(now)){raf=requestAnimationFrame(loop);return}P.t+=dt;dawn.mixSound();'],
+  ["if(P.ph==='fight'){for(let i=0;i<BTN.length;i++){","if(dawn.clash.active()){dawn.clash.press();return}if(P.ph==='fight'){for(let i=0;i<BTN.length;i++){"],
+  ['const onKey=e=>{KEYS','const onKey=e=>{if(dawn.clash.key(e))return;KEYS'],
+  ['last=now;P.t+=dt;','last=now;if(dawn.loading(now)||dawn.clash.frame(dt)){raf=requestAnimationFrame(loop);return}P.t+=dt;dawn.mixSound();if(dawn.finale.frame(dt)){if(!closed)raf=requestAnimationFrame(loop);return}'],
   ['x.save();if(P.shake>0)x.translate((R()-.5)*P.shake*18,(R()-.5)*P.shake*18);bg(t);',
    'x.save();if(dawn.on())dawn.stage(t);else{if(P.shake>0)x.translate((R()-.5)*P.shake*18,(R()-.5)*P.shake*18);bg(t)}'],
   ['demon(t);x.restore();','if(dawn.on())dawn.boss(t);else demon(t);x.restore();'],

@@ -89,8 +89,8 @@ const combat=(()=>{
    phase=next
   }
  }
- function tick(){
-  const dt=P.t-last;last=P.t;
+ function tick(pausedDt){
+  const dt=pausedDt??(P.t-last);last=P.t;
   sync();
   if(!bank||silent())return 1;
   for(const v of live)if(v.end<=ctx.currentTime)live.delete(v);
@@ -112,5 +112,12 @@ const combat=(()=>{
   }
  }
  load();
- return {fallback,cast,attack,event,tick,stop}
+ function clash(key,v,rate){
+  if(fallback()){
+   try{if(key==='steel')sShing(.042,0,0);else if(key==='rift'||key==='blast')proImpact(2.2);else sRumble(.68,.16,0)}catch(e){}
+   return
+  }
+  play(key,v,0,rate)
+ }
+ return {fallback,cast,attack,event,clash,tick,stop}
 })();

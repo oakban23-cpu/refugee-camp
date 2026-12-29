@@ -31,8 +31,8 @@ const dawn=(()=>{
    score.play().catch(stopScore)
   }catch(e){stopScore()}
  }
- function mixSound(){
-  const music=combat.tick();
+ function mixSound(pausedDt){
+  const music=combat.tick(pausedDt);
   if(score)score.volume=muted||!musOn||document.hidden?0:.64*CFGV.vm*music;
  }
  function loading(now){
@@ -104,6 +104,8 @@ const dawn=(()=>{
  /* dawn-vfx */
  /* dawn-world */
  /* dawn-actors */
+ /* dawn-clash */
+ /* dawn-finale */
  function sound(type){
   if(!combat.fallback()){combat.event(type);return}
   if(type==='slash')type='hit';
@@ -404,7 +406,7 @@ const dawn=(()=>{
   if(P.ph==='fight'){vfx.portrait();controls(t)}
   if(!P.fin)skip();captions(dt);x.restore()
  }
- return {stage,boss,hero,ui,loading,mixSound,stop,on:()=>enabled,flash:()=>calm()?.04:vfx.age(4)<2?.045:.15,
+ return {finale,clash,stage,boss,hero,ui,loading,mixSound,stop,on:()=>enabled,flash:()=>calm()?.04:vfx.age(4)<2?.045:.15,
    hit:(value,big)=>{actors.hit(big);damage=P.combo===1?value:damage+value;if(big)critUntil=P.t+.65},
    fallback:combat.fallback,event:combat.event,replace:vfx.replace,
    cast:i=>{skill=i;castAt=P.t;combat.cast(i);vfx.cast(i)},attack:k=>{atk=P.t;combat.attack(k)}}

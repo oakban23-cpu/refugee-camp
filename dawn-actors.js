@@ -208,7 +208,7 @@ const actors=(()=>{
   if(!on('knight')||!on('armor')||!on('flight')||!on('faces'))return false;
   const {ct:t,ax,ah,jump,flare,guard,glide,cut,beat,u}=m;
   const age=beat===7?P.t-castAt:99,v=vfx.age(7);
-  const pray=beat===3||beat===5?1-ease(1.25,1.84,u):beat===6?1:v<3.68?pulse(v,0,.31,3.22,3.68):0;
+  const pray=beat===8?0:beat===3||beat===5?1-ease(1.25,1.84,u):beat===6?1:v<3.68?pulse(v,0,.31,3.22,3.68):0;
   const turn=1-ease(0,.54,abs(m.turn));
   const front=max(pray,turn)>.46;
   const dir=m.turn<0?-1:1;
@@ -218,12 +218,13 @@ const actors=(()=>{
   const lift=follow('raise',max(cast,guard),21);
   const wing=sin(wingTime),sway=sin(wingTime-1.26),inhale=sin(t*2.4);
   const lean=follow('lean',.052*wing+.25*m.bank*dir-.18*guard+.53*jump-.148*preparation+.11*release,16);
-  const torso=(lean+.4*m.angle)*(1-pray);
+  const thrust=m.thrust||0;
+  const torso=lerp((lean+.4*m.angle)*(1-pray),(m.heading||0)+PI/2,thrust);
   x.save();x.translate(ax,h);x.scale(dir*ah/1000,ah/1000);x.rotate(torso);
   const shoulder=-231+8*sway-6*inhale-13*lift;
   light(0,-94,740,'#ffc861',.23+.22*flare);
   x.save();x.translate(-9,shoulder+28);x.rotate(-torso*.42);
-  const six=pulse(v,.31,.86,3.17,3.6);
+  const six=m.clash??pulse(v,.31,.86,3.17,3.6);
   if(six>.001){
    x.save();x.globalAlpha*=six;
    wings(true,1210,-.61,.65,six);
@@ -249,7 +250,7 @@ const actors=(()=>{
   const tilt=follow('head',-.074-.052*inhale-.31*torso+.15*guard+.09*glide-.15*release,12);
   const neck=shoulder-63;
   x.save();x.translate(front?0:-12,neck);x.rotate(tilt*(front?.5:1));
-  const shout=release>.2||cast>.77;
+  const shout=release>.2||cast>.77||thrust>.48;
   const eyesClosed=front&&(beat===6||beat===3&&u<.89||v<.81);
   const key=front?eyesClosed?'knight':'faces':shout?'knight':'faces';
   const k=key==='faces'?760/1254:1;
@@ -277,7 +278,9 @@ const actors=(()=>{
   const dx=follow('gripX',lerp(lerp(reachX,-82+243*release+149*sweep,swing),38,join),24);
   const dy=follow('gripY',lerp(lerp(reachY,-358+279*sweep,swing),grip,join),25);
   const arc=follow('arc',lerp(lerp(aim,blade,swing),.32+.025*sin(t*3.8),join),26);
-  arm(-1,-77-8*join,shoulder,dx,dy,false,arc,cl(lift+release+flare+.09+.13*join))
+  // Rotate the torso into the flight path. Extend the sword arm first.
+  arm(-1,-77-8*join,shoulder,lerp(dx,-72,thrust),lerp(dy,-533,thrust),
+   false,lerp(arc,0,thrust),cl(lift+release+flare+.09+.13*join))
   x.restore();return true
  }
  return {step,hit,titan,knight}

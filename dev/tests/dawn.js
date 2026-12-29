@@ -8,7 +8,7 @@ for(const file of ['public/index.html','dev/src/index.html']){
  const scene=js.slice(js.indexOf('function prologueStart(done){'),js.indexOf('const GX={tex:'));
  assert.equal(scene.split('const dawn=').length,2);
  assert(js.includes('prologueStart(()=>{try{tutStart()'));
- for(const mode of ['play','missing','slow','mute','combo','novfx','reduced','partial']){
+ for(const mode of ['play','missing','slow','mute','combo','novfx','reduced','partial','clashWin','clashLose','clashSkip','clashQueue']){
   const events={},noop=()=>{},grad={addColorStop:noop};
   const drawn=new Set(),layerFrames=new Map();
   const ctx=new Proxy({drawImage:(im,...args)=>{
@@ -26,10 +26,10 @@ for(const file of ['public/index.html','dev/src/index.html']){
   }
   ctx.canvas=cv;
   let now=0,next,done=0;
-  const env={innerWidth:mode==='play'?390:1280,innerHeight:mode==='play'?844:720,devicePixelRatio:2,
-   document:{body:{appendChild:noop},createElement:()=>cv},performance:{now:()=>now},matchMedia:()=>({matches:mode==='reduced'}),
+  const env={innerWidth:mode==='play'||mode==='clashWin'?390:1280,innerHeight:mode==='play'||mode==='clashWin'?844:720,devicePixelRatio:2,
+   document:{body:{appendChild:noop},createElement:()=>cv},performance:{now:()=>now},matchMedia:()=>({matches:mode==='reduced'||mode==='clashLose'}),
    addEventListener:listen,removeEventListener:off,requestAnimationFrame:f=>{next=f},cancelAnimationFrame:noop,setTimeout:f=>f(),
-   Image:class {width=1600;height=900;set src(s){this.name=s;if(mode==='partial'&&/relics|islands|horizon|clouds|titan|knight|armor|flight|faces/.test(s)){this.width=this.height=0;return}if(mode==='novfx'&&s.includes('vfx'))return;if(mode==='slow')return;if(mode==='missing'&&s.includes('sky'))this.onerror();else this.onload()}},
+   Image:class {width=1600;height=900;set src(s){this.name=s;if(mode==='partial'&&/relics|islands|horizon|clouds|titan|knight|armor|flight|faces|finale/.test(s)){this.width=this.height=0;return}if(mode==='novfx'&&s.includes('vfx'))return;if(mode==='slow')return;if(mode==='missing'&&s.includes('sky'))this.onerror();else this.onload()}},
    Audio:class {play(){this.onplaying();return Promise.resolve()}pause(){}},muted:mode==='mute',musOn:true,PERF:{},CFGV:{vm:.8,shk:1}
   };
   env.window=env;
@@ -49,7 +49,45 @@ for(const file of ['public/index.html','dev/src/index.html']){
    for(const layer of ['horizon','islands','clouds'])assert(drawn.has('/dawn-'+layer+'.webp'));
   }
   if(mode==='partial')assert(drawn.has('/dawn-sky.webp'),'optional sky layers must fail independently');
-  if(['combo','novfx','reduced'].includes(mode)){
+  if(mode.startsWith('clash')){
+   for(let i=0;i<4;i++){tap();tick()}
+   P.ft=12;P.aT=20;cds[7]=8;
+   if(mode==='clashQueue'){
+    // Force a pending attack across the pause and ensure it lands exactly once.
+    P.ft=16.97;
+    tap(...buttons()[1]);tick();
+    assert(!dawn.clash.active())
+   }
+   tick(35);assert(dawn.clash.active());
+   const hp=P.hp,clock=P.t,ft=P.ft,cd=cds[7];
+   env.document.hidden=true;tick(115);env.document.hidden=false;
+   assert(dawn.clash.active());
+   if(mode!=='clashSkip'){
+    const key=(key,repeat=false)=>events.keydown({key,repeat,preventDefault:noop});
+    for(let i=0;i<14;i++){
+     key('1');
+     if(mode==='clashWin')i%2?key(' '):tap();
+     else key(' ',true);
+     tick(4)
+    }
+    assert.equal(cds[0],0);
+    assert.equal(cds[7],cd);assert.equal(P.t,clock);assert.equal(P.ft,ft);
+    assert.equal(P.hp,hp);
+    for(let i=0;i<100&&dawn.clash.active();i++)tick();
+    assert(!dawn.clash.active());
+    assert.equal(P.ph,'fight');
+    if(mode==='clashWin'){
+     assert(P.hp<hp);assert.equal(P.combo,1);assert(P.stun>2.9)
+    }else{
+     assert.equal(P.hp,hp);assert.equal(P.stun,0);assert(P.shield>0)
+    }
+    if(mode==='clashQueue'){tick(20);assert.equal(P.combo,1)}
+    tap(...buttons()[0]);tick();assert(cds[0]>0);
+    P.ft=35;tick();assert(!dawn.clash.active());
+    P.ft=59.98;tick();assert.equal(P.ph,'end')
+   }
+   tap(env.innerWidth-50,30)
+  }else if(['combo','novfx','reduced'].includes(mode)){
    for(let i=0;i<4;i++){tap();tick()}
    for(const i of [0,4,7]){
     const [x,y]=buttons()[i];tap(x,y);tap(x,y);tick();
@@ -79,7 +117,8 @@ for(const file of ['public/index.html','dev/src/index.html']){
    assert.equal(cds[0],0);
    assert(cds[7]>10);
    P.ft=59.98;tick();assert.equal(P.ph,'end');
-   tap();tick();tap();tick(55);assert(P.epi);
+   tap();tick();tap();tick(55);assert(P.end&&!P.epi);
+   tick(119);assert(P.epi);
    for(let i=0;i<3;i++){tap();tick()}
    tick(26);assert(P.fin)
   }else tap(env.innerWidth-50,30);
