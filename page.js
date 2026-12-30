@@ -154,7 +154,8 @@ function withMonsterFinish(html){
 function pageBytes(file){
  const equipped=require('./gear-set-hooks')(withMonsterFinish(withTemple(withSignatures(withBossReplay(fs.readFileSync(file,'utf8'))))));
  const camp=require('./camp-management')(require('./gm-mode')(equipped),applyHooks);
- const html=require('./dawn-hooks')(require('./goblin-hooks')(camp,applyHooks),applyHooks);
+ const intro=require('./dawn-hooks')(require('./goblin-hooks')(camp,applyHooks),applyHooks);
+ const html=require('./elios-hooks')(intro,applyHooks);
  return Buffer.from(html.includes('expedition-combat.js')?html:html.replace('</body>',COMBAT_TAG+'</body>'),'utf8')
 }
 function pageHandler(file,account){

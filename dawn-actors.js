@@ -2,7 +2,7 @@
 // Each segment rotates about its parent socket; simulation time belongs to P.
 const actors=(()=>{
  const loaded=new Set();
- for(const key of ['titan','flight','knight','armor','faces']){
+ for(const key of ['titan','flight','knight','armor','faces','wrath','wrath-wings']){
   const im=art[key]=new Image();
   im.onload=()=>loaded.add(key);
   im.src='/dawn-'+key+'.webp'
@@ -75,7 +75,7 @@ const actors=(()=>{
    const bank=gold?side*m.bank*.124:side*m.gaze*.092;
    const down=gold?.335*drive:.159*drive;
    const pitch=gold?-.11+fan+bank+down-.28*m.jump+.13*m.guard:
-    -.265+down+bank+.16*m.charge-.17*m.recoil;
+    -.265+fan+down+bank+.16*m.charge-.17*m.recoil-.79*(m.fold||0);
    const curl=(gold?.33:.19)*sin(q-.98)-(gold?.18:.08)+
     (gold?-.42*m.jump+.21*m.guard:-.16*m.charge);
    x.save();x.scale(-side,1);
@@ -84,37 +84,47 @@ const actors=(()=>{
    x.scale(span*spread/1000,span*openness/1000);
    x.save();x.translate(gold?-403:-366,gold?-262:-276);x.rotate(curl);
    if(gold)part('flight',5,632,616,612,556,868,1.06);
+   else if(wrath.phase()&&on('wrath-wings'))part('wrath-wings',0,0,625,623,556,196,1.07);
    else part('flight',5,40,615,570,547,217,1.07);
    x.restore();
    if(gold)part('flight',659,688,585,542,1150,1050,1);
+   else if(wrath.phase()&&on('wrath-wings'))part('wrath-wings',630,0,624,623,1145,449,1);
    else part('flight',655,43,586,568,1145,449,1);
    x.restore()
   }
  }
  function titan(){
   const m=pose;
-  if(!on('titan')||!on('flight'))return false;
+  const blue=wrath.phase(),changed=blue&&on('wrath'),body=changed?'wrath':'titan';
+  if(!on(body)||!on('flight'))return false;
+  const glow=blue?'#12bfff':'#ff2709',core=blue?'#89faff':'#ff701f';
   const {ct:t,gaze:g,charge:c,shout,recoil:r,flinch:j}=m;
   const breath=sin(t*2.12)+.23*sin(t*4.24-.8);
   const bound=follow('bound',P.stun>0?1:0,16);
   const yaw=follow('body',g*.095-.093*r*hitSide+.026*hitSide*j,13);
   x.save();x.translate(m.bx,m.by);x.scale(m.bw/1000,m.bw/1000);
-  light(0,-94,605,'#ff2709',.31+.09*breath);
-  x.save();x.rotate(yaw);x.translate(0,-66);wings(false,875);x.restore();
+  light(0,-94,blue?717:605,glow,.31+.09*breath);
+  x.save();x.rotate(yaw);x.translate(0,-66);
+  if(blue){
+   const fan=wrath.spread();
+   x.save();x.translate(0,81);wings(false,780,-1.21,-.68,fan);x.restore();
+   wings(false,879+175*fan+.1*fan*breath,0,.236,cl(.16+fan))
+  }else wings(false,875,0,0,1-.48*(m.fold||0));
+  x.restore();
   x.rotate(yaw);
   x.save();x.scale(1+.012*breath+.034*c,1+.021*breath+.034*r);
-  part('titan',24,0,582,647,318,213,.89);x.restore();
+  part(body,23,0,583,647,315,changed?205:213,blue?.99:.89);x.restore();
   // The neck counter-rotates relative to the chest, keeping the eyes on target.
   x.save();x.translate(36*g,-183-5*breath-19*shout+17*bound-10*r);
   x.rotate(.195*g-yaw*.75+.032*sin(t*1.71)+.075*j*hitSide);
-  const size=.686+.041*shout;
+  const size=(blue?.772:.686)+.041*shout;
   const mouth=cl((shout-.11)*1.3);
-  if(mouth<.99)part('titan',0,670,626,542,314,902,size);
+  if(mouth<.99)part(body,0,651,626,588,314,changed?889:902,size);
   if(mouth>.01){
-   x.save();x.globalAlpha*=mouth;part('titan',628,670,626,542,941,902,size);x.restore();
-   light(0,66,69,'#ff4110',mouth*.78)
+   x.save();x.globalAlpha*=mouth;part(body,628,651,626,588,941,changed?889:902,size);x.restore();
+   light(0,66,69,glow,mouth*.78)
   }
-  for(const side of [-1,1])star(side*24+2*g,-2,23,'#ff4010',.46+.29*c+.16*sin(t*3.21));
+  for(const side of [-1,1])star(side*(changed?35:24)+2*g,-2,23,glow,.46+.29*c+.16*sin(t*3.21));
   x.restore();
   for(const side of [-1,1]){
    const phase=t*1.87+side*.95;
@@ -124,85 +134,24 @@ const actors=(()=>{
    x.save();x.translate(side*(186+breath*4),-59-6*breath+9*sin(phase)+17*bound);
    x.scale(-side,1);
    x.rotate(-.046+.082*cos(phase)-claw*.335+.184*r+.08*j*hitSide*side-.14*bound);
-   part('titan',632,0,622,649,1116,201,size);
+   part(body,632,0,622,649,1116,201,size);
    const palmX=-234*size,palmY=205*size;
-   light(palmX,palmY,145,'#f72503',.13+cl(c)*.43);
+   light(palmX,palmY,145,glow,.13+cl(c)*.43);
    if(c>.08){
     const radius=64*cl(c);
-    star(palmX,palmY,radius,'#ff3511',c*.86);
-    circle(palmX,palmY,radius*.91,'#ff9868',1.9,c*.81,t*4,t*4+4.3)
+    star(palmX,palmY,radius,glow,c*.86);
+    circle(palmX,palmY,radius*.91,core,1.9,c*.81,t*4,t*4+4.3)
    }
    x.restore()
   }
-  seal(0,0,93+31*c,t*.73,'#ff701f',.29+.57*c);
-  star(0,0,76+39*c,'#ff460b',.32+.51*c+.13*breath);
+  seal(0,0,93+31*c,t*.73,core,.29+.57*c);
+  star(0,0,76+39*c,glow,.32+.51*c+.13*breath);
   if(P.dhurt>0)light(0,0,430,'#ff8444',P.dhurt*.4);
   if(bound>.03)seal(0,0,366,-t*.58,'#baa0ff',.76*bound);
   x.restore();return true
  }
  // Chain of cloth panels. Each panel trails its parent and conserves its length.
- function mantle(front,t,speed,lean){
-  const count=12,rows=[[0,-223,85]],drift=front?.21:1;
-  let a=0,b=-223;
-  for(let i=1;i<=count;i++){
-   const k=i/count;
-   const offset=drift*(.67+.38*speed+.36*pose.jump)+lean*.44;
-   const angle=follow('cloth'+i,offset+.33*k*sin(5.1*t-5.8*k)+.28*k*cos(wingTime-.7-3*k),21-k*11,.73);
-   a-=53*sin(angle);b+=53*cos(angle);
-   rows.push([a,b,83+k*(front?205:124)+k*22*sin(t*3.9-4*k)])
-  }
-  function point(row,q){
-   const [px,py,w]=rows[row],k=row/count;
-   return [px+q*w,py+k*(32*sin(t*4+k*4+q*4)+q*drift*w*.37)-k*k*46*abs(q)]
-  }
-  function band(lo,hi,c){
-   x.beginPath();
-   for(let i=0;i<=count;i++)x.lineTo(...point(i,lo));
-   for(let i=count;i>=0;i--)x.lineTo(...point(i,hi));
-   x.closePath();x.fillStyle=c;x.fill()
-  }
-  band(-1,1,'#b57f3a');band(-.965,.965,'#142054');
-  for(let i=0;i<5;i++){
-   const q=i*.38-.95,g=x.createLinearGradient(...point(8,q),...point(8,q+.38));
-   g.addColorStop(0,'#12183c');g.addColorStop(.29,'#263987');g.addColorStop(.56,'#4866c2');g.addColorStop(1,'#101438');
-   band(q,q+.386,g)
-  }
-  for(const side of [-1,1]){
-   band(.91*side,.926*side,'#ffdd8b');
-   for(let i=4;i<count;i+=2){
-    x.save();x.translate(...point(i,.955*side));
-    x.fillStyle='#ffe39e';x.rotate(.62);x.fillRect(-6,-6,12,12);x.restore()
-   }
-  }
-  x.beginPath();for(let j=0;j<=32;j++)x.lineTo(...point(count,j/16-1));stroke('#ffcf7d',6,.98)
- }
- // Two-link inverse kinematics. The grip is shared by the sword, sparks and fist.
- function arm(side,sx,sy,tx,ty,open,blade,shine){
-  const theta=Math.atan2(ty-sy,tx-sx),d=limit(hypot(tx-sx,ty-sy),52,322);
-  const upper=153,lower=172;
-  const angle=theta-side*Math.acos(limit((upper*upper+d*d-lower*lower)/(2*upper*d),-1,1));
-  const ex=sx+upper*cos(angle),ey=sy+upper*sin(angle);
-  const hx=sx+cos(theta)*d,hy=sy+sin(theta)*d;
-  const mirror=side===1?-1:1;
-  x.save();x.translate(sx,sy);x.rotate(angle-PI/2-mirror*.365);x.scale(mirror,1);
-  part('armor',922,0,321,388,1107,150,.712);x.restore();
-  if(blade!==null){
-   x.save();x.translate(hx,hy);x.rotate(blade);
-   part('armor',1794,0,328,724,1956,586,.86);
-   if(shine>.02){
-    light(0,-96,97,'#ffe384',shine*.72);
-    star(0,-495,56,'#fff3ad',shine)
-   }
-   x.restore()
-  }
-  x.save();x.translate(ex,ey);
-  x.rotate(Math.atan2(hy-ey,hx-ex)-PI/2+mirror*(open?-.086:.203));
-  x.scale(mirror,1);
-  if(open)part('armor',1381,312,242,386,1513,351,.722);
-  else part('armor',923,310,252,361,1029,354,.737);
-  x.restore();
-  if(open&&shine>.01)light(hx,hy,97,'#66dfff',shine)
- }
+ /* elios joints */
  function knight(h){
   const m=pose;
   if(!on('knight')||!on('armor')||!on('flight')||!on('faces'))return false;

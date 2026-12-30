@@ -104,6 +104,7 @@ const dawn=(()=>{
  /* dawn-vfx */
  /* dawn-world */
  /* dawn-actors */
+ /* dawn-wrath */
  /* dawn-clash */
  /* dawn-finale */
  function sound(type){
@@ -191,7 +192,7 @@ const dawn=(()=>{
   actors.step(t);
   world.paint();
   vfx.back();
-  seal(pose.bx,pose.by-bw*.08,bw*.395,ct*.084,'#ff5c34',.29+.24*power)
+  seal(pose.bx,pose.by-bw*.08,bw*.395,ct*.084,wrath.phase()?'#35e6ff':'#ff5c34',.29+.24*power)
  }
  // Each wing is a separate joint, with the shoulder at the lower inside corner.
  function wings(gold,w,flap,spread,pitch=0){
@@ -207,7 +208,7 @@ const dawn=(()=>{
   }
  }
  function boss(t){
-  if(actors.titan())return;
+  if(actors.titan()){wrath.orbits();return}
   const {ct,bx,by,bw,power,close}=pose;
   x.save();x.translate(bx,by);
   const pulse=.5+.5*sin(ct*3.2);
@@ -243,7 +244,8 @@ const dawn=(()=>{
   if(jump>.02)ray(startX,startY,ax,h,unit*.022,'#ffe675',jump,ct);
   if(beat===7&&vfx.age(4)>1.56&&vfx.age(7)>3.55&&t-atk<1.17&&t-atk>.44){
    const q=cl((t-atk-.44)/.5);
-   ray(bx,by,lerp(bx,ax,q),lerp(by,h,q),unit*.013,'#c632ff',power*.83,ct)
+   ray(bx,by,lerp(bx,ax,q),lerp(by,h,q),unit*.013,wrath.phase()?'#39ceff':'#c632ff',power*.83,ct);
+   if(wrath.phase())wrath.strike(bx,by,lerp(bx,ax,q),lerp(by,h,q),power,ct)
   }
   x.save();x.globalAlpha*=P.end?cl(1.45-P.endT*.58):1;
   // Keep the face clear during close-ups and the six-wing stance.
@@ -366,10 +368,10 @@ const dawn=(()=>{
   const w=min(570,W-124),cx=W/2-(W<710?36:0),cy=37,l=cx-w/2;
   x.fillStyle='#110919e0';x.beginPath();x.roundRect(l-4,cy-3,w+8,15,5);x.fill();
   const f=cl(P.dsp/HPM),g=x.createLinearGradient(l,0,l+w,0);
-  g.addColorStop(0,'#94123f');g.addColorStop(1,'#ff5643');x.fillStyle=g;x.fillRect(l,cy,w*f,9);
+  g.addColorStop(0,wrath.phase()?'#472bbd':'#94123f');g.addColorStop(1,wrath.phase()?'#38e8fd':'#ff5643');x.fillStyle=g;x.fillRect(l,cy,w*f,9);
   x.strokeStyle='#edba80';x.lineWidth=1;x.strokeRect(l,cy,w,9);
   for(let i=1;i<6;i++){x.fillStyle='#23091bad';x.fillRect(l+w*i/6,cy,2,9)}
-  text('นิฮิลอธ  ·  ปฐมอสูรแห่งต้นกำเนิด',cx,21,W<520?13:16,'#ffe8c4');
+  text(wrath.phase()?'นิฮิลอธ  ·  ร่างคราสคลั่ง':'นิฮิลอธ  ·  ปฐมอสูรแห่งต้นกำเนิด',cx,21,W<520?13:16,'#ffe8c4');
   text(Math.round(P.dsp).toLocaleString()+'     ◆     '+max(0,Math.ceil(60-P.ft))+' วิ',cx,61,13,'#fff1d7');
   if(P.combo&&P.comboT>0){
    const crit=t<critUntil,cx=W-69;
@@ -406,7 +408,7 @@ const dawn=(()=>{
   if(P.ph==='fight'){vfx.portrait();controls(t)}
   if(!P.fin)skip();captions(dt);x.restore()
  }
- return {finale,clash,stage,boss,hero,ui,loading,mixSound,stop,on:()=>enabled,flash:()=>calm()?.04:vfx.age(4)<2?.045:.15,
+ return {wrath,finale,clash,stage,boss,hero,ui,loading,mixSound,stop,on:()=>enabled,flash:()=>calm()?.04:vfx.age(4)<2?.045:.15,
    hit:(value,big)=>{actors.hit(big);damage=P.combo===1?value:damage+value;if(big)critUntil=P.t+.65},
    fallback:combat.fallback,event:combat.event,replace:vfx.replace,
    cast:i=>{skill=i;castAt=P.t;combat.cast(i);vfx.cast(i)},attack:k=>{atk=P.t;combat.attack(k)}}

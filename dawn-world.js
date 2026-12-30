@@ -202,7 +202,7 @@ const world=(()=>{
   }
  }
  function paint(){
-  camera();sky();
+  camera();sky();wrath.sky();
   const {t,u,wide,cx,cy}=cam;
   const bob=sin(t*.87),sway=sin(t*.54);
   // Distant islands move more slowly than the wind in front of them.

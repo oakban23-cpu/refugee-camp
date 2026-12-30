@@ -9,11 +9,13 @@ module.exports=function composeDawn(page,apply){
  const original=page.slice(start,end);
  const scene=fs.readFileSync(path.join(__dirname,'dawn-scene.js'),'utf8')
   .replace('/* dawn-finale */',()=>fs.readFileSync(path.join(__dirname,'dawn-finale.js'),'utf8'))
+  .replace('/* dawn-wrath */',()=>fs.readFileSync(path.join(__dirname,'dawn-wrath.js'),'utf8'))
   .replace('/* dawn-clash */',()=>fs.readFileSync(path.join(__dirname,'dawn-clash.js'),'utf8'))
   .replace('/* dawn-sound */',()=>fs.readFileSync(path.join(__dirname,'dawn-sound.js'),'utf8'))
   .replace('/* dawn-vfx */',()=>fs.readFileSync(path.join(__dirname,'dawn-vfx.js'),'utf8'))
   .replace('/* dawn-world */',()=>fs.readFileSync(path.join(__dirname,'dawn-world.js'),'utf8'))
-  .replace('/* dawn-actors */',()=>fs.readFileSync(path.join(__dirname,'dawn-actors.js'),'utf8'));
+  .replace('/* dawn-actors */',()=>fs.readFileSync(path.join(__dirname,'dawn-actors.js'),'utf8'))
+  .replace('/* elios joints */',()=>fs.readFileSync(path.join(__dirname,'elios-joints.js'),'utf8'));
  const s=apply(original,[
   ['if(closed)return;closed=true;','if(closed)return;closed=true;dawn.stop();'],
   ['if(!cv.isConnected){window.PRO_ON=0;', 'if(!cv.isConnected){dawn.stop();window.PRO_ON=0;'],
@@ -28,9 +30,9 @@ module.exports=function composeDawn(page,apply){
   ['try{proImpact(sc)}','try{if(dawn.fallback())proImpact(sc)}'],
   ["try{sfx('boss')}","try{if(dawn.fallback())sfx('boss');else dawn.event('battle')}"],
   ["try{sfx('lvl')}","try{if(dawn.fallback())sfx('lvl');else dawn.event('end')}"],
-  ["if(P.ph==='fight'){for(let i=0;i<BTN.length;i++){","if(dawn.clash.active()){dawn.clash.press();return}if(P.ph==='fight'){for(let i=0;i<BTN.length;i++){"],
-  ['const onKey=e=>{KEYS','const onKey=e=>{if(dawn.clash.key(e))return;KEYS'],
-  ['last=now;P.t+=dt;','last=now;if(dawn.loading(now)||dawn.clash.frame(dt)){raf=requestAnimationFrame(loop);return}P.t+=dt;dawn.mixSound();if(dawn.finale.frame(dt)){if(!closed)raf=requestAnimationFrame(loop);return}'],
+  ["if(P.ph==='fight'){for(let i=0;i<BTN.length;i++){","if(dawn.wrath.active())return;if(dawn.clash.active()){dawn.clash.press();return}if(P.ph==='fight'){for(let i=0;i<BTN.length;i++){"],
+  ['const onKey=e=>{KEYS','const onKey=e=>{if(dawn.wrath.active()||dawn.clash.key(e))return;KEYS'],
+  ['last=now;P.t+=dt;','last=now;if(dawn.loading(now)||(!dawn.wrath.active()&&dawn.clash.frame(dt))||dawn.wrath.frame(dt)){raf=requestAnimationFrame(loop);return}P.t+=dt;dawn.mixSound();if(dawn.finale.frame(dt)){if(!closed)raf=requestAnimationFrame(loop);return}'],
   ['x.save();if(P.shake>0)x.translate((R()-.5)*P.shake*18,(R()-.5)*P.shake*18);bg(t);',
    'x.save();if(dawn.on())dawn.stage(t);else{if(P.shake>0)x.translate((R()-.5)*P.shake*18,(R()-.5)*P.shake*18);bg(t)}'],
   ['demon(t);x.restore();','if(dawn.on())dawn.boss(t);else demon(t);x.restore();'],
