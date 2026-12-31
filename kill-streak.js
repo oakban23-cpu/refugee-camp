@@ -107,13 +107,15 @@ const killStreak=(()=>{
   const calm=reduced?.matches||CFGV.vfx===0;
   const age=now-burstAt,flash=age<1700,full=flash&&H>=360;
   const color=colors[tier],life=clamp(1-(now-last)/windowMs);
-  const top=hudTY(),w=full?88:60,y=Math.min(H*.32,top+(isDg()?120:105));
-  const scale=Math.min(1.13,W/350,H/425);
+  const top=hudTY(),w=full?88:60,slot=typeof bossHud==='undefined'?null:bossHud.slot;
+  const x=slot?(slot.side?slot.cx-70:W/2+26):W/2;
+  const y=slot?slot.end+(full?33:22):Math.min(H*.32,top+(isDg()?120:105));
+  const scale=Math.min(slot?.side ? 0.62 : slot ? 0.82 : 1.13,W/350,H/425);
   const kick=calm?0:Math.max(0,1-(now-last)/220);
   const pulse=calm?0:Math.max(0,1-age/510);
   g.save();
   try{
-   g.translate(W/2,y);g.scale(scale,scale);
+   g.translate(x,y);g.scale(scale,scale);
    g.globalAlpha*=clamp(life*8);
    if(full){
     for(const side of [-1,1]){
