@@ -58,3 +58,7 @@ module.exports=function store(root){
   }
   return {readIndex:f=>read(f,validIndex),readSave:f=>read(f,validSave,true),write,save,remove,validSave,sameDisk,mounted}
 };
+
+// The importer and the disk adapter must agree on legacy file formats.
+module.exports.validIndex=validIndex;
+module.exports.validSave=validSave;

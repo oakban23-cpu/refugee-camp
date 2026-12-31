@@ -2,11 +2,50 @@
 // รองรับผู้เล่นจำนวนมากด้วยการส่งเฉพาะข้อมูลที่อยู่ใกล้ผู้เล่นแต่ละคน ไม่ต้องติดตั้งไลบรารีเพิ่ม
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib');
 const Commander=require('./commander');
+// Restore and validate the entire remote dataset before accepting connections.
+function startGame(cloud){
 const savingAccounts=new Set();
+let stopped=false,scheduled;
+function storageFault(){
+  if(stopped)return;
+  stopped=true;
+  console.error('Cloud persistence unavailable. Stopping to reload committed data.');
+  server.close();
+  for(const c of clients)c.sock.destroy();
+  setTimeout(()=>process.exit(1),150);
+}
+function checkpoint(){
+  if(scheduled)return scheduled;
+  // Coalesce synchronous guild/market broadcasts. Wait until the operation has
+  // finished updating the account, inventory and shared state before snapshotting.
+  scheduled=new Promise(resolve=>setImmediate(resolve)).then(()=>{
+    scheduled=null;
+    if(accDirty&&!persistAccounts())throw Error('account write failed');
+    if(mkDirty){cloud.write(MKF,MK);mkDirty=false}
+    if(mlDirty){cloud.write(MLF,ML);mlDirty=false}
+    if(gdDirty){cloud.write(GDF,GD);gdDirty=false}
+    if(nmDirty){cloud.write(NMF,NM);nmDirty=false}
+    if(lbDirty){cloud.write(LBF,LB);lbDirty=false}
+    return cloud.checkpoint()
+  });
+  scheduled.catch(storageFault);
+  return scheduled
+}
+function sendStored(c,str){
+  if(!cloud)return send(c,str);
+  checkpoint().then(()=>send(c,str),()=>{})
+}
+function replyStored(res,code,headers,data){
+  const payload=JSON.stringify(data);
+  const reply=()=>{res.writeHead(code,headers);res.end(payload)};
+  if(!cloud||code!==200)return reply();
+  return checkpoint().then(reply,()=>{res.writeHead(503,headers);res.end('{"err":"disk"}')})
+}
 const PORT=process.env.PORT||3000, MAX=Number(process.env.MAX_PLAYERS||120), MAXMSG=256*1024;
 const R_PEER=650, R_WORLD=480, R_XP=420, R_FX=520, MAXPEERS=40, BUFCAP=1<<17;
 const page=path.join(__dirname,'public','index.html');
 const server=http.createServer((req,res)=>{
+  if(stopped||cloud?.failed){res.writeHead(503);return res.end('unavailable')}
   if(req.url==='/health'){res.writeHead(200);return res.end('ok')}
   if(req.url==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({v:SRV_V,up:Math.round(process.uptime())}))}
   if(req.url==='/admin'||req.url.startsWith('/admin/'))return adminRoute(req,res);
@@ -95,10 +134,13 @@ setInterval(()=>{const by={};for(const c of clients){if(!c.p||!c.uid)continue;(b
     c.rosterN=r.length;send(c,JSON.stringify({t:'roster',mp:+mp,r:r.map(o=>[o.p.uid,o.p.n,o.p.cls,o.p.lv])}),true)}}},2000);
 /* ===== ที่เก็บข้อมูลถาวร: ตั้ง DATA_DIR ให้ชี้ไปดิสก์ถาวร (เช่น Render Disk) · เขียนแบบปลอดภัย (ไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ) ===== */
 const DATA_DIR=process.env.DATA_DIR||__dirname;
-const storage=require('./save-store')(DATA_DIR);
+const storage=cloud||require('./save-store')(DATA_DIR);
+function readData(f){return cloud?cloud.read(f):JSON.parse(fs.readFileSync(f,'utf8'))}
 const invalidSave=require('./save-validation');
-function wj(f,o,cb){const t=f+'.tmp';fs.writeFile(t,JSON.stringify(o),e=>{if(e){if(cb)cb(e);return}fs.rename(t,f,e2=>{if(cb)cb(e2)})})}
-function wjSync(f,o){try{const t=f+'.tmp';fs.writeFileSync(t,JSON.stringify(o));fs.renameSync(t,f)}catch(e){console.error('save fail',f,e.message)}}
+function wj(f,o,cb){
+  if(cloud){try{cloud.write(f,o);checkpoint().then(()=>cb?.(),e=>cb?.(e))}catch{storageFault()}return}
+  const t=f+'.tmp';fs.writeFile(t,JSON.stringify(o),e=>{if(e){if(cb)cb(e);return}fs.rename(t,f,e2=>{if(cb)cb(e2)})})}
+function wjSync(f,o){if(cloud)return cloud.write(f,o);try{const t=f+'.tmp';fs.writeFileSync(t,JSON.stringify(o));fs.renameSync(t,f)}catch(e){console.error('save fail',f,e.message)}}
 const byMid=new Map();
 function mkOwner(c,d){const v=d&&typeof d.mid==='string'&&/^[a-z0-9]{8,16}$/.test(d.mid)?'m:'+d.mid:c.uid;if(v&&v!==c.uid){if(c.mid&&c.mid!==v&&byMid.get(c.mid)===c)byMid.delete(c.mid);c.mid=v;byMid.set(v,c)}return v}
 /* ตารางอันดับบอส: เก็บลงไฟล์ leaderboard.json */
@@ -108,7 +150,7 @@ const lbId=r=>String(r.n||'').trim().toLowerCase()+'|'+String(r.c||'');
 const lbHi=key=>key==='wb'||key==='pv'||/^s\d{4}$/.test(key)||/^[nq]\d{6}$/.test(key);
 /* ผู้ดูแลคุมตารางอันดับ: แบนชื่อ · ตั้งเพดานสถิติต่อตาราง (ตารางคะแนน=ค่าสูงสุดที่ Lv75 ลดตามเลเวลแบบเส้นตรง · ตารางเวลา=เวลาเร็วสุดที่ยอมรับ) · เก็บสถิติที่ถูกปัดตก */
 const LBCF=path.join(DATA_DIR,'lbcfg.json');let LBC={caps:{},ban:{},rej:[]};
-try{const j=JSON.parse(fs.readFileSync(LBCF,'utf8'));if(j&&typeof j==='object')LBC={caps:j.caps||{},ban:j.ban||{},rej:Array.isArray(j.rej)?j.rej:[]}}catch(e){}
+try{const j=readData(LBCF);if(j&&typeof j==='object')LBC={caps:j.caps||{},ban:j.ban||{},rej:Array.isArray(j.rej)?j.rej:[]}}catch(e){}
 const lbcSave=()=>wj(LBCF,LBC);
 const lbCapFor=(key,l)=>{const v=+LBC.caps[key]||0;if(!v)return 0;return lbHi(key)?v*Math.min(1,Math.max(.2,l/75)):v};
 function lbBlock(key,row,hi){if(LBC.ban[lbId(row)])return'ban';const cap=lbCapFor(key,row.l);if(cap&&(hi?row.t>cap:row.t<cap))return'cap';return''}
@@ -123,7 +165,7 @@ function lbAdmin(act,q){const key=String(q.k||''),id=String(q.n||'').trim().toLo
 function lbDedupe(){let ch=false;for(const key in LB){const arr=LB[key];if(!Array.isArray(arr))continue;const hi=lbHi(key),best=new Map();
   for(const r of arr){const id=lbId(r),o=best.get(id);if(!o||(hi?r.t>o.t:r.t<o.t))best.set(id,r)}
   const out=[...best.values()].sort((a,b)=>hi?b.t-a.t:a.t-b.t);if(out.length!==arr.length)ch=true;LB[key]=out}return ch}
-try{const j=JSON.parse(fs.readFileSync(LBF,'utf8'));if(j&&typeof j==='object')LB=j}catch(e){}
+try{const j=readData(LBF);if(j&&typeof j==='object')LB=j}catch(e){}
 if(lbDedupe()){lbDirty=true;console.log('ตารางอันดับ: รวมแถวซ้ำของตัวละครเดียวกันแล้ว')}
 setInterval(()=>{if(!lbDirty)return;lbDirty=false;wj(LBF,LB)},10000);
 const RSTT={};
@@ -232,7 +274,7 @@ function onEmit(c,m){
 }
 /* ===== บอส MVP: เซิร์ฟเวอร์เป็นคนจับเวลาเกิด/ตาย และนับดาเมจหาผู้ได้ MVP ===== */
 const MVDEF={8:60,10:60,18:60,22:60},MVF=path.join(DATA_DIR,'mvp.json');let MV={},mvDirty=false;
-{let j={};try{j=JSON.parse(fs.readFileSync(MVF,'utf8'))||{}}catch(e){}const now=Date.now();
+{let j={};try{j=readData(MVF)||{}}catch(e){}const now=Date.now();
   for(const k in MVDEF){const o=j[k]||{};MV[k]={next:process.env.MVP_FAST?now:Math.max(+o.next||0,now+(60+Math.random()*240)*1000),k:o.k|0,last:o.last||null,alive:0,id:0,dm:{},ask:0,empty:0}}}
 setInterval(()=>{if(!mvDirty)return;mvDirty=false;const o={};for(const k in MV){const v=MV[k];o[k]={next:v.next,k:v.k,last:v.last}}wj(MVF,o)},15000);
 function mvAll(o){const s=JSON.stringify({t:'emit',k:'mvn',d:{mp:0,d:o},from:0});for(const c of clients)if(c.p)send(c,s)}
@@ -243,13 +285,13 @@ setInterval(()=>{const now=Date.now();for(const k in MV){const v=MV[k],mp=+k;
   send(h,JSON.stringify({t:'emit',k:'mvsp',d:{mp,d:{}},from:0}))}},2000);
 /* ===== ตลาดกลาง: เก็บรายการขาย เงินที่ขายได้ และของที่หมดเวลา ===== */
 const MKF=path.join(DATA_DIR,'market.json');let MK={n:1,L:[],sales:{},ret:{}},mkDirty=false;
-try{const j=JSON.parse(fs.readFileSync(MKF,'utf8'));if(j&&Array.isArray(j.L))MK=Object.assign(MK,j)}catch(e){}
+try{const j=readData(MKF);if(j&&Array.isArray(j.L))MK=Object.assign(MK,j)}catch(e){}
 if(!MK.ep){MK.ep=crypto.randomBytes(6).toString('hex');mkDirty=true}/* ep เปลี่ยน = ข้อมูลตลาดชุดเดิมหายไป ผู้เล่นจะได้ของที่ฝากขายคืนจากสำเนาในเซฟ */
 setInterval(()=>{const now=Date.now();MK.L=MK.L.filter(x=>{if(now-x.at>48*3600e3){(MK.ret[x.u]=MK.ret[x.u]||[]).push({k:x.k,d:x.d});mkDirty=true;return false}return true});if(!mkDirty)return;mkDirty=false;wj(MKF,MK)},15000);
 function mkOk(k,d){if(k==='it')return!!d&&typeof d==='object'&&typeof d.sl==='string'&&d.sl.length<3&&!!d.st&&typeof d.st==='object'&&JSON.stringify(d).length<700;if(k==='cd')return typeof d==='string'&&/^[a-z]{2,5}$/.test(d);if(k==='st')return!!d&&typeof d==='object'&&/^(hp|mp|ps|s1|s2|s3|twc|sc|hr|fe|sf|ec|nt|rs|o1|o2|o3|gm|h1|h2|h3|rt|d[1-8])$/.test(d.k)&&(d.n|0)>=1&&(d.n|0)<=999;return false}
 /* ===== กล่องจดหมาย: เก็บตามรหัสตัวละครถาวร (mid) · 50 ฉบับต่อกล่อง · 30 วัน (ของแนบที่ไม่ได้รับจะตีกลับผู้ส่ง) ===== */
 const MLF=path.join(DATA_DIR,'mail.json'),ML_MAX=50,ML_TTL=30*864e5,ML_DAY=60;let ML={n:1,b:{},tk:{},dy:{},dk:''},mlDirty=false;
-try{const j=JSON.parse(fs.readFileSync(MLF,'utf8'));if(j&&typeof j==='object'&&j.b&&typeof j.b==='object')ML=Object.assign(ML,j)}catch(e){}
+try{const j=readData(MLF);if(j&&typeof j==='object'&&j.b&&typeof j.b==='object')ML=Object.assign(ML,j)}catch(e){}
 const mlFee=g=>50+Math.floor(g*.01);
 function mlBox(mid){return ML.b[mid]||(ML.b[mid]=[])}
 function mlTrim(mid){const T=ML.tk[mid];if(!T)return;const ks=Object.keys(T);if(ks.length>40)ks.slice(0,ks.length-40).forEach(x=>delete T[x])}
@@ -260,14 +302,14 @@ setInterval(()=>{const now=Date.now(),dk=new Date(now+7*3600e3).toISOString().sl
       if((x.a||x.g>0)&&!x.rt&&x.fm){const S=mlBox(x.fm);if(S.length<ML_MAX+10)S.push({id:ML.n++,fn:x.tn||'?',fc:'',fm:'',tn:'',t:'',a:x.a||null,g:x.g|0,at:now,rd:0,rt:1})}}
     if(!B.length)delete ML.b[mid]}
   if(!mlDirty)return;mlDirty=false;wj(MLF,ML)},15000);
-function mkReply(c,k,d){send(c,JSON.stringify({t:'emit',k,d:{mp:c.p?c.p.mp:0,d},from:0}))}
+function mkReply(c,k,d){sendStored(c,JSON.stringify({t:'emit',k,d:{mp:c.p?c.p.mp:0,d},from:0}))}
 /* เวอร์ชันเซิร์ฟเวอร์ (เปิด /version เช็กว่า Render ใช้โค้ดล่าสุดแล้ว) */
 /* ===== v425 กิลด์ (เซิร์ฟเวอร์เก็บข้อมูลจริง · ระบุตัวด้วย mid ของตัวละคร + ชื่อต้องตรงกับที่บันทึก) =====
    GD.g[id] = {id,nm,tag,e,col,lead,mem:{mid:{n,c,lv,r(2 หัวหน้า/1 รอง/0 สมาชิก),at}},cr,lvl,nt,iv:{ชื่อ:เวลา},wk:{k,p:{k,b,g},ct:{mid:n},cl:{mid:1},done},log:[{n,t,at}]}
    GD.by[mid] = id กิลด์ · ข้อความเข้า 'gdo' {op,mid,...} → ตอบ 'gdr' (สถานะกิลด์) / 'gdn' (แจ้งเตือน) */
 const GDF=path.join(DATA_DIR,'guild.json'),GDMAX=30,GDEMB=['⚔️','🛡️','🏹','🔮','🐉','🦅','🐺','🌙','☀️','🔥','❄️','🌸'],GDCN=8,GDLV=20,GDBASE=process.env.GD_FAST?{k:3,b:1,g:1}:{k:1500,b:10,g:120},GDMIN=process.env.GD_FAST?1:30;
 let GD={n:1,g:{},by:{}},gdDirty=false;
-try{const j=JSON.parse(fs.readFileSync(GDF,'utf8'));if(j&&typeof j==='object'&&j.g&&typeof j.g==='object')GD=Object.assign(GD,j)}catch(e){}
+try{const j=readData(GDF);if(j&&typeof j==='object'&&j.g&&typeof j.g==='object')GD=Object.assign(GD,j)}catch(e){}
 setInterval(()=>{if(!gdDirty)return;gdDirty=false;wj(GDF,GD)},15000);
 const gdMidOk=m=>typeof m==='string'&&/^[a-z0-9]{8,16}$/.test(m);
 const gdClean=(s,n)=>String(s||'').replace(/[\u0000-\u001f\u007f<>"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,n);
@@ -522,7 +564,7 @@ setInterval(()=>{for(const c of [...clients]){if(!c.alive){kill(c);continue}c.al
    ตั้งรหัสด้วย Environment Variable ADMIN_KEY · เพิ่มรหัสผู้ดูแลคนอื่นได้ที่ ADMIN_KEY2, ADMIN_KEY3 (ไม่ตั้งเลย = ปิดหน้านี้) */
 const ADMIN_KEYS=['ADMIN_KEY','ADMIN_KEY2','ADMIN_KEY3'].map(k=>String(process.env[k]||'').trim()).filter(Boolean),ADMIN_KEY=ADMIN_KEYS[0]||'',STF=path.join(DATA_DIR,'stats.json'),TZ=7*3600e3;
 let ST={s:[],days:{},peak:{n:0,at:0}},stWin=0,stDirty=false;
-try{const j=JSON.parse(fs.readFileSync(STF,'utf8'));if(j&&typeof j==='object'){ST.s=Array.isArray(j.s)?j.s:[];ST.days=j.days&&typeof j.days==='object'?j.days:{};ST.peak=j.peak||ST.peak}}catch(e){}
+try{const j=readData(STF);if(j&&typeof j==='object'){ST.s=Array.isArray(j.s)?j.s:[];ST.days=j.days&&typeof j.days==='object'?j.days:{};ST.peak=j.peak||ST.peak}}catch(e){}
 const dayKey=t=>new Date(t+TZ).toISOString().slice(0,10);
 function stDay(){const k=dayKey(Date.now());return ST.days[k]||(ST.days[k]={peak:0,u:[],min:0,sess:0,full:0,hs:Array(24).fill(0),hn:Array(24).fill(0)})}
 const onlineNow=()=>{let n=0;for(const c of clients)if(c.p)n++;return n};
@@ -562,7 +604,7 @@ function svRead(a){
 function svSum(d){let n=0,l=0;try{for(const k in d.chars){n++;l=Math.max(l,d.chars[k].lv|0)}}catch(e){}return{n,l}}
 function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Control':'no-store'};const J=(c,o)=>{
     if(c===200&&o.ok&&(o.t||act==='setpin'||act==='glink')&&!persistAccounts()){c=503;o={err:'disk'}}
-    res.writeHead(c,H);res.end(JSON.stringify(o))};
+    return replyStored(res,c,H,o)};
   const act=req.url.slice(9).split('?')[0],ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),now=Date.now();
   if(act==='clock')return J(200,{now});
   if(act==='gcfg')return J(200,{cid:GCID});
@@ -631,7 +673,7 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
         if(result.loot)Commander.credit(c,result.loot)
       }
       const o={rev:cur+1,at:now,data:d},js=JSON.stringify(o);if(js.length>SVMAX)return J(413,{err:'size'});
-      const f=svPath(a);try{if(sv&&(!fs.existsSync(f+'.bak')||now-fs.statSync(f+'.bak').mtimeMs>30*60e3))fs.copyFileSync(f,f+'.bak')}catch(e){}
+      const f=svPath(a);try{if(!cloud&&sv&&(!fs.existsSync(f+'.bak')||now-fs.statSync(f+'.bak').mtimeMs>30*60e3))fs.copyFileSync(f,f+'.bak')}catch(e){}
       savingAccounts.add(a);
       storage.save(f,js).then(()=>{
         try{accInspect(a,A,sv,d,now)}catch(e){console.error('inspect',e.message)}
@@ -641,7 +683,7 @@ function accRoute(req,res){const H={'Content-Type':'application/json','Cache-Con
           if(!A.campBest||A.campBest.start!==start||A.campBest.score<score)
             A.campBest={start,score,name:String(d.chars[q.order.slot].nm||'ผู้บัญชาการ').slice(0,24)}
         }
-        accDirty=true;J(200,{ok:1,rev:o.rev,result,now})
+        accDirty=true;return J(200,{ok:1,rev:o.rev,result,now})
       }).catch(e=>{console.error('save failed',e.code);J(503,{err:'disk'})})
         .finally(()=>savingAccounts.delete(a));return}
     if(act==='setpin'){if(!A.np)return J(403,{err:'haspin'});if(!accPinOk(q.pin))return J(400,{err:'pin'});if(!accHashSlot())return J(429,{err:'busy',wait:2});A.s=crypto.randomBytes(12).toString('hex');A.h=accHash(q.pin,A.s);delete A.np;accDirty=true;return J(200,{ok:1})}
@@ -714,7 +756,7 @@ function accWipe(a,why){if(savingAccounts.has(a))return{err:'busy'};const A=ACCS
   try{if(A.g)GSUB.delete(A.g)}catch(e){}delete ACCS[a];ACLAST.delete(a);if(!persistAccounts())return{err:'disk'};console.log('🗑️ ลบบัญชี ('+why+'): '+a+' · ตัวละคร '+n+' · ของในตลาด '+mk);return{ok:1,n,mk}}
 function accAdmin(act,q){const a=accName(String(q.a||'').toLowerCase().trim());if(!a||!ACCS[a])return{err:'ไม่พบบัญชี'};const A=ACCS[a];
   if(act==='accpin'){if(!accPinOk(String(q.pin||'')))return{err:'PIN ต้อง 4-32 ตัว'};A.s=crypto.randomBytes(12).toString('hex');A.h=accHash(String(q.pin),A.s);delete A.np;A.tk=[];accDirty=true;console.log('รีเซ็ต PIN: '+a);return{ok:1}}
-  if(act==='accbak'){if(savingAccounts.has(a))return{err:'busy'};const f=svPath(a);try{const b=JSON.parse(fs.readFileSync(f+'.bak','utf8'));const sv=svRead(a);b.rev=(sv?sv.rev|0:0)+1;b.at=Date.now();if(!storage.validSave(b))return{err:'disk'};storage.write(f,b);const s=svSum(b.data);A.n=s.n;A.lv=s.l;accDirty=true;return{ok:1,n:s.n}}catch(e){return{err:'ไม่มีไฟล์สำรอง'}}}
+  if(act==='accbak'){if(savingAccounts.has(a))return{err:'busy'};const f=svPath(a);try{const b=readData(f+'.bak');const sv=svRead(a);b.rev=(sv?sv.rev|0:0)+1;b.at=Date.now();if(!storage.validSave(b))return{err:'disk'};storage.write(f,b);const s=svSum(b.data);A.n=s.n;A.lv=s.l;accDirty=true;return{ok:1,n:s.n}}catch(e){return{err:'ไม่มีไฟล์สำรอง'}}}
   if(act==='accmod'){const op=String(q.op||'');
     if(op==='clear'){A.fo=0;(A.fl||[]).forEach(f=>f.ok=1)}
     else if(op==='mkban')A.mkban=1;else if(op==='mkunban')delete A.mkban;
@@ -737,13 +779,13 @@ function adminData(){const now=Date.now(),pl=[];
   const lb={};for(const k in LB){const hi=lbHi(k),A=LB[k];lb[k]={n:A.length,top:A[0]?{n:A[0].n,t:A[0].t}:null,hi,cap:+LBC.caps[k]||0,
     rows:A.map((r,i)=>{const nx=A[i+1];let fl=0;if(nx&&i<5){if(hi?r.t>nx.t*4&&r.t-nx.t>1000:r.t<nx.t*.4)fl=1}return{n:r.n,c:r.c,l:r.l,t:r.t,p:r.p,at:r.at,fl}})}}
   const lbc={ban:Object.values(LBC.ban),rej:LBC.rej.slice(0,20)};
-  let disk=null;try{if(fs.statfsSync){const f=fs.statfsSync(DATA_DIR);disk={free:f.bavail*f.bsize,total:f.blocks*f.bsize}}}catch(e){}
+  let disk=null;try{if(!cloud&&fs.statfsSync){const f=fs.statfsSync(DATA_DIR);disk={free:f.bavail*f.bsize,total:f.blocks*f.bsize}}}catch(e){}
   const mem=process.memoryUsage();
-  return{storage:{sameDisk:storage.sameDisk,separateDataDevice:storage.mounted},now,online:pl.length,conn:clients.size,max:MAX,players:pl,byMap:countByMap,peak:ST.peak,today:{peak:today.peak,u:today.u.length,min:today.min,sess:today.sess,full:today.full|0},hours,days,samples:ST.s,
-    mk,ml:{box:Object.keys(ML.b).length,n:Object.values(ML.b).reduce((a,v)=>a+v.length,0),att:Object.values(ML.b).reduce((a,v)=>a+v.filter(x=>x.a||x.g>0).length,0)},mvp:mvTable(),lb,lbc,acc:accTable(),chat:{n:CHL.length,today:CHL.filter(x=>dayKey(x.at)===dayKey(now)).length},srv:{up:Math.round(process.uptime()),rss:mem.rss,heap:mem.heapUsed,cpu:Math.round(cpuPct*10)/10,bw:Math.round(bwRate),msg:Math.round(msgRate),node:process.version,names:Object.keys(NM).length,dataDir:DATA_DIR,persist:!!process.env.DATA_DIR,disk}}}
+  return{storage:{backend:cloud?'supabase':'disk',sameDisk:storage.sameDisk,separateDataDevice:storage.mounted},now,online:pl.length,conn:clients.size,max:MAX,players:pl,byMap:countByMap,peak:ST.peak,today:{peak:today.peak,u:today.u.length,min:today.min,sess:today.sess,full:today.full|0},hours,days,samples:ST.s,
+    mk,ml:{box:Object.keys(ML.b).length,n:Object.values(ML.b).reduce((a,v)=>a+v.length,0),att:Object.values(ML.b).reduce((a,v)=>a+v.filter(x=>x.a||x.g>0).length,0)},mvp:mvTable(),lb,lbc,acc:accTable(),chat:{n:CHL.length,today:CHL.filter(x=>dayKey(x.at)===dayKey(now)).length},srv:{up:Math.round(process.uptime()),rss:mem.rss,heap:mem.heapUsed,cpu:Math.round(cpuPct*10)/10,bw:Math.round(bwRate),msg:Math.round(msgRate),node:process.version,names:Object.keys(NM).length,dataDir:DATA_DIR,persist:!!cloud||!!process.env.DATA_DIR,disk}}}
 function adminRoute(req,res){const H={'Cache-Control':'no-store','X-Robots-Tag':'noindex','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'};
   if(req.url==='/admin'||req.url==='/admin/'){return fs.readFile(path.join(__dirname,'admin.html'),(e,b)=>{if(e){res.writeHead(404,H);return res.end('missing admin.html')}res.writeHead(200,Object.assign({'Content-Type':'text/html; charset=utf-8',"Content-Security-Policy":"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:"},H));res.end(b)})}
-  const J=(code,o)=>{res.writeHead(code,Object.assign({'Content-Type':'application/json'},H));res.end(JSON.stringify(o))};
+  const J=(code,o)=>replyStored(res,code,Object.assign({'Content-Type':'application/json'},H),o);
   if(!ADMIN_KEYS.length)return J(503,{err:'nokey'});
   const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim(),now=Date.now(),f=AFAIL.get(ip);
   if(f&&f.n>=8&&now-f.t<10*60e3)return J(429,{err:'locked',wait:Math.ceil((10*60e3-(now-f.t))/1000)});
@@ -765,13 +807,13 @@ function adminRoute(req,res){const H={'Cache-Control':'no-store','X-Robots-Tag':
     J(404,{err:'act'})})}
 /* ===== จองชื่อตัวละคร: หนึ่งชื่อใช้ได้ตัวละครเดียวทั้งเซิร์ฟเวอร์ (ผูกกับรหัสตัวละครถาวร mid) · ไม่ได้ใช้ 90 วันปล่อยคืน ===== */
 const NMF=path.join(DATA_DIR,'names.json'),NM_TTL=90*864e5;let NM={},nmDirty=false;
-try{const j=JSON.parse(fs.readFileSync(NMF,'utf8'));if(j&&typeof j==='object')NM=j}catch(e){}
+try{const j=readData(NMF);if(j&&typeof j==='object')NM=j}catch(e){}
 setInterval(()=>{if(!nmDirty)return;nmDirty=false;wj(NMF,NM)},15000);
 const nmClean=v=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,12);
 const nmKey=v=>nmClean(v).toLowerCase().normalize('NFC').replace(/[\s​-‏⁠﻿]/g,'');
 const NM_BAD=['gm','admin','ผู้ดูแล','แอดมิน','ระบบ','ประกาศ','📢ประกาศ','ผู้เล่น'];
 function nameReq(c,d){if(!d||typeof d!=='object')return;const t=String(d.t||'').slice(0,12),op=d.op==='chk'?'chk':'claim',n=nmClean(d.n),key=nmKey(n),mid=typeof d.mid==='string'&&/^[a-z0-9]{8,16}$/.test(d.mid)?d.mid:'';
-  const reply=o=>send(c,JSON.stringify({t:'emit',k:'nmr',d:{mp:0,d:Object.assign({t,n},o)},from:0}));
+  const reply=o=>sendStored(c,JSON.stringify({t:'emit',k:'nmr',d:{mp:0,d:Object.assign({t,n},o)},from:0}));
   const now=Date.now();c.nmN=(c.nmT&&now-c.nmT<60000?c.nmN:0)+1;if(!c.nmT||now-c.nmT>=60000)c.nmT=now;if(c.nmN>20)return reply({ok:0,why:'busy'});
   if(!key||!mid)return reply({ok:0,why:'bad'});
   if(NM_BAD.includes(key))return reply({ok:0,why:'reserved'});
@@ -784,7 +826,7 @@ function nameReq(c,d){if(!d||typeof d!=='object')return;const t=String(d.t||'').
   reply({ok:1})}
 /* ===== บันทึกแชท: เก็บ 3000 ข้อความล่าสุดลงดิสก์ (chatlog.json) ให้ผู้ดูแลอ่านในหน้า /admin ===== */
 const CHF=path.join(DATA_DIR,'chatlog.json'),CHMAX=3000;let CHL=[],chDirty=false;
-try{const j=JSON.parse(fs.readFileSync(CHF,'utf8'));if(Array.isArray(j))CHL=j.slice(-CHMAX)}catch(e){}
+try{const j=readData(CHF);if(Array.isArray(j))CHL=j.slice(-CHMAX)}catch(e){}
 let chId=CHL.reduce((m,x)=>Math.max(m,x.id|0),0);CHL.forEach(x=>{if(!x.id)x.id=++chId});
 function chAll(d){const s=JSON.stringify({t:'emit',k:'chdel',d:{mp:0,d},from:0});for(const c of clients)if(c.p)send(c,s)}
 function chAdmin(act,q){const n0=CHL.length;
@@ -801,8 +843,20 @@ function chatQuery(q){const n=Math.max(1,Math.min(500,+q.get('n')||150)),before=
   return{items:out,total:CHL.length,more:out.length===n}}
 function stats(){return{clients:clients.size,countByMap,bytesOut,msgsOut,uptime:Math.round(process.uptime())}}
 function flushAll(){persistAccounts();try{wjSync(CHF,CHL)}catch(e){}try{wjSync(LBCF,LBC)}catch(e){}try{wjSync(NMF,NM)}catch(e){}try{wjSync(STF,ST)}catch(e){}wjSync(LBF,LB);{const o={};for(const k in MV){const v=MV[k];o[k]={next:v.next,k:v.k,last:v.last}}wjSync(MVF,o)}wjSync(MKF,MK);try{wjSync(GDF,GD)}catch(e){}try{wjSync(MLF,ML)}catch(e){}}
-for(const sig of['SIGTERM','SIGINT'])process.on(sig,()=>{console.log('ปิดเซิร์ฟเวอร์: บันทึกข้อมูล...');server.close();
-  const drain=()=>{if(savingAccounts.size)return setTimeout(drain,20);flushAll();process.exit(0)};
+if(cloud)setInterval(()=>{if(accDirty||gdDirty||mlDirty||mkDirty||lbDirty||nmDirty)checkpoint()},1000);
+for(const sig of['SIGTERM','SIGINT'])process.on(sig,()=>{if(stopped)return;stopped=true;console.log('ปิดเซิร์ฟเวอร์: บันทึกข้อมูล...');server.close();
+  if(cloud)for(const c of clients)c.sock.destroy();
+  const drain=async()=>{
+    if(savingAccounts.size)return setTimeout(drain,20);
+    try{flushAll();if(cloud)await checkpoint();process.exit(0)}
+    catch{console.error('Shutdown save failed');process.exit(1)}
+  };
   drain()});
 process.on('uncaughtException',e=>{console.error('uncaught (เซิร์ฟเวอร์ยังทำงานต่อ):',e&&e.stack||e)});
 server.listen(PORT,()=>console.log('listening on '+PORT+' (สูงสุด '+MAX+' คน)'));
+
+}
+require('./camp-cloud').boot().then(startGame).catch(e=>{
+  console.error('Server startup stopped:',e.message);
+  process.exit(1)
+});
